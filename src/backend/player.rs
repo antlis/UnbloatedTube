@@ -1,6 +1,5 @@
 //! A single long-lived mpv (a process, or libmpv inside this one), controlled over its JSON IPC socket.
 
-use crate::backend::auth::Auth;
 use crate::backend::store::{Config, Settings};
 use crate::platform::embed_wayland::Host;
 use crate::platform::libmpv::Inline;
@@ -432,19 +431,16 @@ pub fn options(cfg: &Config, s: &Settings, pip: bool) -> Vec<String> {
 
 /// `own_window`: mpv's own window (with its own controls) instead of the app's; `corner`: the
 /// PiP placement, small and on top in the bottom-right corner.
-fn window_options(cfg: &Config, s: &Settings, own_window: bool, corner: bool) -> Vec<String> {
+fn window_options(_cfg: &Config, s: &Settings, own_window: bool, corner: bool) -> Vec<String> {
     let pip = own_window;
     let mut out = vec![
         format!("--ytdl-format={}", format(s)),
         // Fetch in 10 MB range requests: YouTube throttles one long request to ~150 KB/s.
         "--stream-lavf-o-append=request_size=10485760".into(),
     ];
+    // No cookies here: with YouTube account cookies its player APIs return no formats at all, so
+    // playback fails even for public videos. The app still uses them for account features.
     let mut raw = vec!["mark-watched=".to_string()];
-    match &cfg.auth {
-        Auth::CookiesFile(f) => raw.push(format!("cookies={}", f.display())),
-        Auth::Browser(b) => raw.push(format!("cookies-from-browser={b}")),
-        Auth::None => raw.clear(),
-    }
     // Settings → Network: mpv's streams and its yt-dlp through the app's proxy.
     if let Some(proxy) = crate::backend::proxy::url() {
         out.push(format!("--http-proxy={proxy}"));

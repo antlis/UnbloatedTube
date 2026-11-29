@@ -6,7 +6,20 @@ may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
 
 ## Unreleased
 
+## 0.47.1 - 2026-11-29
+
+### Fixed
+- **Videos play while you're signed in through the browser.** Passing the account cookies to yt-dlp
+  made YouTube report no formats at all, so mpv went idle with a black picture after a long load.
+  Playback no longer passes those cookies; the app still uses them for account features. Videos that
+  strictly need the signed-in cookies (members-only, some age-gated ones) may not play.
+- **The video comes back after the next one loads** when mpv keeps running: the embedded window is
+  shown again once loading finishes, instead of staying hidden for the rest of the session (audio
+  played with a black picture).
+
 ### Changed
+- **The AppImage can be built on hosts that hand AppImages to a binfmt_misc helper** (NixOS, containers):
+  the build tools no longer need that helper to run.
 - **The AppImage is assembled on Ubuntu 24.04** (libmpv from mpv 0.37; the 22.04 one, mpv 0.34,
   crashed on Wayland when a video started), so it needs glibc 2.39. It also carries the libraries
   libmpv needs that a clean machine may lack, and CI checks that in a clean container.

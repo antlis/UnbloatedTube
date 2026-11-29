@@ -713,6 +713,8 @@ impl Unbloated {
         }
         if was_loading && !self.loading {
             yt::timing("video start", self.load_started);
+            // mpv kept its old frame while the new video loaded; now show the new one.
+            self.hide_while_loading = false;
         }
         let changed = was_loading != self.loading
             || match (&state, &self.state) {

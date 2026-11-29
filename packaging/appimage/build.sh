@@ -22,7 +22,13 @@ tar xzf "$archive"
 dir=$(find . -maxdepth 1 -type d -name 'unbloatedtube-*' | head -1)
 version=$(basename "$dir" | sed -E 's/^unbloatedtube-(.*)-x86_64-linux$/\1/')
 
-get() { curl -fsSL --retry 3 -o "$2" "$1"; chmod +x "$2"; }
+# Blank the AppImage marker: a host with binfmt_misc would hand these tools to a helper that is not
+# inside this build machine (or container). The runtime works without the marker (see check-clean.sh).
+get() {
+  curl -fsSL --retry 3 -o "$2" "$1"
+  chmod +x "$2"
+  printf '\0\0\0' | dd of="$2" bs=1 seek=8 conv=notrunc 2>/dev/null
+}
 get https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage linuxdeploy
 get https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage appimagetool
 
