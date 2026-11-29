@@ -3,14 +3,19 @@
 //! The running app listens on a small socket (one JSON line in, one out); a command line that
 //! names a command is sent to it. Only `open` (and a bare link) may start the app instead.
 
+#[cfg(unix)]
 use std::io::{BufRead, BufReader, Read, Write};
-use std::path::PathBuf;
 use std::sync::mpsc;
+#[cfg(unix)]
+use std::path::PathBuf;
+#[cfg(unix)]
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+#[cfg(unix)]
 use crate::platform::ipc::{Listener, Stream};
+#[cfg(unix)]
 use crate::platform::paths;
 
 pub const HELP: &str = "\
@@ -106,6 +111,7 @@ fn arg_free(c: &Command) -> bool {
     !matches!(c, Command::Open { .. } | Command::Queue { .. } | Command::Seek { .. })
 }
 
+#[cfg(unix)]
 fn socket_path() -> PathBuf {
     paths::runtime_dir().join("unbloatedtube.sock")
 }
@@ -114,6 +120,7 @@ fn socket_path() -> PathBuf {
 pub type Reply = Result<String, String>;
 
 /// Send a command to the running app. The outer error means nothing is listening.
+#[cfg(unix)]
 pub fn send(command: &Command) -> std::io::Result<Reply> {
     let mut stream = Stream::connect(socket_path())?;
     stream.set_read_timeout(Some(Duration::from_secs(10)))?;
@@ -125,6 +132,12 @@ pub fn send(command: &Command) -> std::io::Result<Reply> {
     Ok(if answer["ok"].as_bool() == Some(true) { Ok(text("message")) } else { Err(text("error")) })
 }
 
+/// The Windows MVP has no command listener; give a clear error instead of opening a stray file.
+#[cfg(not(unix))]
+pub fn send(_: &Command) -> std::io::Result<Reply> {
+    Err(std::io::Error::other("CLI commands are not available on Windows yet"))
+}
+
 pub struct Request {
     pub command: Command,
     pub reply: mpsc::Sender<Reply>,
@@ -132,6 +145,7 @@ pub struct Request {
 
 /// Listen for commands on a thread; they arrive on the returned channel and each is answered
 /// through its `reply`. None when another instance already listens (this one then just runs).
+#[cfg(unix)]
 pub fn listen() -> Option<mpsc::Receiver<Request>> {
     let path = socket_path();
     if Stream::connect(&path).is_ok() {
@@ -150,6 +164,13 @@ pub fn listen() -> Option<mpsc::Receiver<Request>> {
     Some(rx)
 }
 
+/// Windows has no CLI listener (named pipes are mpv's, one per process).
+#[cfg(not(unix))]
+pub fn listen() -> Option<mpsc::Receiver<Request>> {
+    None
+}
+
+#[cfg(unix)]
 fn serve(stream: Stream, tx: mpsc::Sender<Request>) {
     let mut line = String::new();
     if BufReader::new(&stream).take(1 << 16).read_line(&mut line).is_err() {
@@ -173,9 +194,13 @@ fn serve(stream: Stream, tx: mpsc::Sender<Request>) {
 }
 
 /// Remove the socket when the app ends; only the instance that listens calls this.
+#[cfg(unix)]
 pub fn cleanup() {
     let _ = std::fs::remove_file(socket_path());
 }
+
+#[cfg(not(unix))]
+pub fn cleanup() {}
 
 #[cfg(test)]
 mod tests {

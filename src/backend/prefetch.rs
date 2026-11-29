@@ -17,7 +17,9 @@
 //!    when it is up, else to the real yt-dlp.
 
 use std::fs::File;
+#[cfg(unix)]
 use std::io::{Read, Seek, SeekFrom, Write};
+#[cfg(unix)]
 use std::os::fd::{AsFd, AsRawFd};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -79,6 +81,9 @@ fn socket_path() -> PathBuf {
 
 /// What to give a program that should run yt-dlp through this one (mpv, `ytdlp`).
 pub fn environment() -> Vec<(&'static str, String)> {
+    #[cfg(windows)]
+    let mut env = Vec::new();
+    #[cfg(unix)]
     let mut env = vec![(ENV, "1".into()), (SOCK_ENV, socket_path().display().to_string())];
     if yt::timing_on() && std::env::var_os(yt::TIMING_TO).is_none() {
         env.push((yt::TIMING_TO, platform::process::own_stderr_path()));
@@ -86,8 +91,12 @@ pub fn environment() -> Vec<(&'static str, String)> {
     env
 }
 
-/// yt-dlp for the app's own requests: this program as the shim, so they get the helper too.
+/// yt-dlp for the app's own requests. Unix runs it through the shim (helper, kept answers); Windows
+/// calls yt-dlp directly.
 pub fn ytdlp() -> Command {
+    #[cfg(windows)]
+    let mut cmd = Command::new("yt-dlp");
+    #[cfg(unix)]
     let mut cmd = match platform::process::own_exe() {
         Some(exe) => {
             let mut cmd = Command::new(exe);
@@ -203,6 +212,7 @@ pub fn sweep() {
 /// The python interpreter and the script of the installed yt-dlp, found by following its
 /// launcher (a shell wrapper, as on Nix, or the script pip and pipx install). None for what has
 /// no script to load, such as the standalone binary: that one is simply run each time.
+#[cfg(unix)]
 fn find_script() -> Option<(PathBuf, PathBuf)> {
     let mut script = std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join("yt-dlp")).find(|p| p.is_file())?;
     for _ in 0..4 {
@@ -231,6 +241,7 @@ fn find_script() -> Option<(PathBuf, PathBuf)> {
 
 /// Start the helper (background thread; it lives as long as the app). Without one, requests are
 /// served by yt-dlp itself, only slower.
+#[cfg(unix)]
 pub fn start_helper() {
     std::thread::spawn(|| {
         let Some((python, script)) = find_script() else { return };
@@ -254,6 +265,10 @@ pub fn start_helper() {
     });
 }
 
+/// No Unix-socket helper on Windows; each lookup runs yt-dlp directly.
+#[cfg(windows)]
+pub fn start_helper() {}
+
 /// Remove the helper's socket when the app ends (the helper goes with it, but cannot clean up).
 pub fn cleanup() {
     let _ = std::fs::remove_file(socket_path());
@@ -261,6 +276,7 @@ pub fn cleanup() {
 
 /// Hand a run to the helper: it writes into `out` and `err`; the exit code when `wait`.
 /// None when the helper cannot be reached (nothing was run then).
+#[cfg(unix)]
 fn helper_run(args: &[String], out: &File, err: &File, wait: bool) -> Option<i32> {
     let mut stream = ipc::Stream::connect(std::env::var_os(SOCK_ENV)?).ok()?;
     let payload = serde_json::to_vec(&serde_json::json!({ "argv": args })).ok()?;
@@ -274,6 +290,11 @@ fn helper_run(args: &[String], out: &File, err: &File, wait: bool) -> Option<i32
     Some(answer.trim().parse().unwrap_or(1))
 }
 
+#[cfg(windows)]
+fn helper_run(_: &[String], _: &File, _: &File, _: bool) -> Option<i32> {
+    None
+}
+
 /// Run yt-dlp with `args`: by the helper, else itself. Output goes to the given files.
 fn run(args: &[String], out: &File, err: &File) -> i32 {
     helper_run(args, out, err, true).unwrap_or_else(|| {
@@ -283,6 +304,7 @@ fn run(args: &[String], out: &File, err: &File) -> i32 {
     })
 }
 
+#[cfg(unix)]
 fn err_file() -> File {
     File::from(std::io::stderr().as_fd().try_clone_to_owned().expect("stderr"))
 }
@@ -296,6 +318,7 @@ fn request(args: &[String]) -> Option<(String, String)> {
 
 /// The single-video lookup tried first, with the manifests skipped; its answer if it is an
 /// ordinary finished video (see `finished`), else None and the caller runs the real request.
+#[cfg(unix)]
 fn quick(args: &[String]) -> Option<Vec<u8>> {
     let nothing = File::options().write(true).open("/dev/null").ok()?;
     let mut tried = vec!["--extractor-args".to_string(), "youtube:skip=hls,dash".to_string()];
@@ -307,6 +330,7 @@ fn quick(args: &[String]) -> Option<Vec<u8>> {
 }
 
 /// `run`, its output kept instead of printed: the exit code and the output.
+#[cfg(unix)]
 fn captured(args: &[String], err: &File) -> Option<(i32, Vec<u8>)> {
     std::fs::create_dir_all(dir()).ok()?;
     let path = dir().join(format!("quick-{}-{:x}", std::process::id(), SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).ok()?.as_nanos()));
@@ -354,6 +378,7 @@ fn for_mpv(json: Vec<u8>) -> Vec<u8> {
 }
 
 /// Be mpv's yt-dlp (or the app's): see the module docs.
+#[cfg(unix)]
 pub fn run_shim() -> ! {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let stdout = File::from(std::io::stdout().as_fd().try_clone_to_owned().expect("stdout"));
@@ -433,6 +458,17 @@ pub fn run_shim() -> ! {
     }
     log("full lookup");
     done(code)
+}
+
+/// Windows never points mpv at this program as yt-dlp, but keep the switch safe if it is set.
+#[cfg(windows)]
+pub fn run_shim() -> ! {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let code = Command::new("yt-dlp")
+        .args(args)
+        .status()
+        .map_or(127, |status| status.code().unwrap_or(1));
+    std::process::exit(code)
 }
 
 /// Wait (up to 15 s) until no other lookup of the video whose answer goes to `answer` runs, and
@@ -518,6 +554,7 @@ mod tests {
         assert!(!finished(b"not json"));
     }
 
+    #[cfg(unix)]
     #[test]
     fn the_script_behind_a_launcher_is_found() {
         let dir = std::env::temp_dir().join(format!("ytdl-find-{}", std::process::id()));

@@ -1,6 +1,6 @@
 [package]
 name = "unbloatedtube"
-version = "0.47.4"
+version = "0.48.0"
 edition = "2024"
 description = "Lightweight, configurable YouTube desktop client: GPUI, embedded mpv, yt-dlp"
 license = "AGPL-3.0-only"
@@ -40,6 +40,10 @@ raw-window-handle = "0.6"
 libloading = "0.8"
 # MPRIS (media keys): already a dependency of gpui and notify-rust.
 zbus = "5"
+
+# Named pipes (mpv's Windows IPC), file locks and private handles. Already in the lockfile via gpui.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_IO"] }
 
 # Fast edit-compile loop: gpui's debuginfo makes every link slow, and optimized
 # deps (built once) keep `cargo run` snappy without needing --release.

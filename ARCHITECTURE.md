@@ -9,13 +9,13 @@ describes the features.
 ```
 app/ + ui/   GPUI: state, behaviour, drawing        (what the user sees and presses)
 backend/     no GPUI: YouTube, mpv, cast, disk      (what the app asks for)
-platform/    the only OS-specific code              (Linux/X11 today)
+platform/    the only OS-specific code              (Linux X11/Wayland, Windows MVP)
 ```
 
 Code may use the layers below it, never above: `platform` <- `backend` <- `app` / `ui`. The one
 exception is `platform/mpris.rs`, which hands its requests over as `backend::cli::Command`s, the
-same type the command line uses. A cross-platform port starts in `platform/`; the compiler then
-lists what is still missing.
+same type the command line uses. OS differences stay in `platform/`: Windows has a stub for the
+Wayland host and media keys, so the rest of the app is shared.
 
 ## Modules
 
@@ -122,19 +122,19 @@ marks what played in the YouTube history.
 
 Everything operating-system-specific is in `platform/`:
 
-| Module | What it does | Linux today |
+| Module | What it does | Linux / Windows |
 | --- | --- | --- |
-| `embed.rs` | the surface mpv draws into | X11 child window (`x11rb`), or the Wayland subsurface below |
-| `embed_wayland.rs`, `libmpv.rs` | the video under Wayland: a `wl_subsurface`, EGL, and mpv as a library | `wayland-client` on gpui's connection; EGL, libwayland-egl and libmpv loaded at run time |
-| `mpris.rs` | media keys, the desktop's player widget | D-Bus (`zbus`) |
-| `ipc.rs` | local sockets, stale-socket cleanup, passing file descriptors | Unix sockets |
-| `process.rs` | mpv ends with the app, group, own executable and stderr | `prctl`, `/proc` |
-| `fs.rs` | files only the user can read, file locks | mode 0600, `flock` |
-| `desktop.rs` | open a link, the default browser | `xdg-open`, `xdg-settings` |
-| `paths.rs` | where per-session files go | `$XDG_RUNTIME_DIR` |
+| `embed.rs` | the surface mpv draws into | X11 child window / Wayland subsurface; on Windows mpv has its own window |
+| `embed_wayland.rs`, `libmpv.rs` | the video under Wayland: a `wl_subsurface`, EGL, and mpv as a library | Linux only |
+| `mpris.rs` | media keys, the desktop's player widget | D-Bus; stubbed on Windows |
+| `ipc.rs` | mpv's control, stale-socket cleanup, passing file descriptors | Unix sockets / a named pipe |
+| `process.rs` | mpv ends with the app, group, own executable and stderr | `prctl`, `/proc`; no-op group/death signal on Windows |
+| `fs.rs` | files only the user can read, file locks | mode 0600 + `flock` / per-user directory ACL + `LockFileEx` |
+| `desktop.rs` | open a link, the default browser | `xdg-open`, `xdg-settings` / `cmd /C start` |
+| `paths.rs` | where per-session files go | `$XDG_RUNTIME_DIR` / temp folder |
 
-`libc` and `x11rb` / `zbus` are dependencies for Unix and Linux only (`Cargo.toml`). A port gives
-each module a version for its system. Not attempted yet.
+`libc`, `x11rb` and `zbus` are Linux dependencies; Windows uses `windows-sys` for pipes and locks
+(`Cargo.toml`). The yt-dlp prefetch helper is Unix-only, so Windows runs yt-dlp directly.
 
 ## Video under Wayland
 

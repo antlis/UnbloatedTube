@@ -67,19 +67,13 @@ Everything else below is unranked: ideas and open details, none of them urgent.
 - **Test the Connect flow on more setups.** Verified with Brave (keyring) and a failing
   Firefox profile; Chrome, Chromium, Edge and Flatpak/Snap profiles are untested.
 
-- **Cross-platform (Windows, macOS).** Today it is Linux/X11 only. All OS-specific code is in
-  `src/platform/` (plus the yt-dlp shim in `backend/prefetch.rs`, Unix by design), so a port means
-  giving those modules a version for the other system; the compiler then lists what is missing.
-  Not attempted yet. What's in the way:
-  - the embedded player (`platform/embed.rs`): an X11 child window for libmpv's `wid`; needs a
-    per-platform replacement or another way to show mpv's picture inside the window
-  - `platform/process.rs`: the "mpv dies with the app" guarantee (`PR_SET_PDEATHSIG`, Linux only)
-    and `/proc/<pid>/exe`
-  - `platform/ipc.rs`: Unix sockets for mpv's control, the command line and the helper (named
-    pipes on Windows)
-  - `platform/desktop.rs`: `xdg-open` and `xdg-settings` (`open` on macOS, `start` on Windows)
-  - `platform/mpris.rs`: media keys over D-Bus (Windows and macOS have their own APIs)
-  - the config, data and cache locations (`~/.config`, `~/.local/share`, `~/.cache`)
+- **Cross-platform (Windows, macOS).** Windows has an MVP: it builds and plays with mpv's own window,
+  named-pipe IPC and direct yt-dlp; macOS is still not supported. All OS-specific code is in
+  `src/platform/` (plus the yt-dlp shim in `backend/prefetch.rs`, Unix by design). Still open:
+  - the embedded player (`platform/embed.rs`) on Windows, and a whole macOS port
+  - Windows media keys, single-instance CLI forwarding and the Unix yt-dlp prefetch helper
+  - the "mpv dies with the app" guarantee on Windows (`PR_SET_PDEATHSIG` is Linux only)
+  - the cookie login on Windows: yt-dlp may not read newer Chromium's app-bound encryption
 - **A login the app owns** (see *Limits of the cookie login*). Idea: Settings → Sign in opens a
   browser window with a profile of the app's own; you sign in to Google and YouTube there once;
   the app keeps that profile, reads its cookies (a dedicated Chromium or Brave profile keeps them

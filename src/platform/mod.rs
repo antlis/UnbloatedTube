@@ -1,19 +1,34 @@
 //! The operating system's side of the app: the video surface mpv draws into, media keys, local
 //! sockets, process control, files only the user can read, opening links, the default browser.
 //!
-//! All of it is the Linux/Unix implementation today. Nothing outside this module (and the yt-dlp
-//! shim in `backend/prefetch.rs`, which is Unix by design) touches X11, D-Bus, `/proc`, Unix sockets
-//! or `libc`, so a port starts by giving these modules a version for the other system: the
-//! compiler then lists what is still missing.
+//! Linux has the full implementation (X11/Wayland embed, D-Bus media keys). Windows uses mpv's own
+//! window, named pipes for its IPC and no media-key bus; everything outside this module stays the
+//! same.
 
 pub(crate) mod desktop;
 pub(crate) mod embed;
 #[cfg(target_os = "linux")]
 pub(crate) mod embed_wayland;
-#[cfg(target_os = "linux")]
-pub(crate) mod libmpv;
 pub(crate) mod fs;
 pub(crate) mod ipc;
+#[cfg(target_os = "linux")]
+pub(crate) mod libmpv;
+#[cfg(target_os = "linux")]
 pub(crate) mod mpris;
+#[cfg(not(target_os = "linux"))]
+pub(crate) mod mpris_windows;
+#[cfg(not(target_os = "linux"))]
+pub(crate) use mpris_windows as mpris;
+#[cfg(not(target_os = "linux"))]
+pub(crate) mod stubs;
 pub(crate) mod paths;
 pub(crate) mod process;
+
+#[cfg(target_os = "linux")]
+pub(crate) use embed_wayland::Host;
+#[cfg(not(target_os = "linux"))]
+pub(crate) use stubs::Host;
+#[cfg(target_os = "linux")]
+pub(crate) use libmpv::Inline;
+#[cfg(not(target_os = "linux"))]
+pub(crate) use stubs::Inline;

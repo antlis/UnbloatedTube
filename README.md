@@ -5,8 +5,8 @@
 ![Status: alpha](https://img.shields.io/badge/status-alpha-orange)
 
 > **Alpha software.** It works day to day for its author, but it is young: expect rough edges, bugs
-> and changes between versions (settings, shortcuts and files may change). Linux only for now (X11 and Wayland).
-> Bug reports and feedback are welcome.
+> and changes between versions (settings, shortcuts and files may change). Linux (X11 and Wayland)
+> and Windows x86_64; macOS is not supported. Bug reports and feedback are welcome.
 
 A lightweight, configurable YouTube desktop client, written in Rust with
 [GPUI](https://crates.io/crates/gpui) (the UI framework behind the Zed editor), with
@@ -71,12 +71,15 @@ The full list is in [docs/features.md](docs/features.md).
 |---|---|
 | **AppImage** | one file from the [Releases](https://github.com/antlis/UnbloatedTube/releases): `chmod +x` and run |
 | **Prebuilt archive** | Linux x86_64 from the Releases (glibc 2.35 or newer) |
+| **Windows zip** | x86_64 from the Releases; install `mpv` and `yt-dlp` on `PATH` first |
 | **Arch (AUR)** | `unbloatedtube-bin` |
 | **Nix / NixOS** | `nix run github:antlis/UnbloatedTube` (a flake; a binary cache avoids the long build) |
 | **From source** | `cargo build --release` (needs the libraries listed in the install guide) |
 
-It needs `mpv` (with `libmpv`), `yt-dlp` and `deno` at run time, except where a package brings them
-(Nix does). Details, dependencies and the Wayland notes are in [docs/install.md](docs/install.md).
+It needs `mpv` and `yt-dlp` at run time (Linux also `libmpv`; `deno` for YouTube's JavaScript
+challenges), except where a package brings them (Nix does). On Windows the video opens in mpv's own
+window; media keys and single-instance command forwarding are not there yet. Details and the
+Wayland notes are in [docs/install.md](docs/install.md).
 
 ## Getting started
 

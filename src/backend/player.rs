@@ -1,9 +1,7 @@
 //! A single long-lived mpv (a process, or libmpv inside this one), controlled over its JSON IPC socket.
 
 use crate::backend::store::{Config, Settings};
-use crate::platform::embed_wayland::Host;
-use crate::platform::libmpv::Inline;
-use crate::platform::{ipc, paths, process};
+use crate::platform::{Host, Inline, ipc, paths, process};
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -60,6 +58,19 @@ pub fn menu_position(action: &str) -> Option<(f64, f64)> {
     Some((n.next()?.ok()?, n.next()?.ok()?))
 }
 
+/// mpv is pointed at this program as its yt-dlp on Unix, where the helper and prefetched answers
+/// live. Windows runs yt-dlp itself: no socket passing, no shim.
+fn ytdl_hook_arg() -> Option<String> {
+    #[cfg(windows)]
+    {
+        None
+    }
+    #[cfg(not(windows))]
+    {
+        process::own_exe().map(|exe| format!("--script-opts-append=ytdl_hook-ytdl_path={}", exe.display()))
+    }
+}
+
 pub struct Player {
     socket: PathBuf,
     child: Option<Child>,
@@ -81,7 +92,7 @@ impl Player {
         let dir = paths::runtime_dir();
         // Sockets of unbloatedtube instances that were killed (and so never cleaned up after themselves).
         ipc::remove_stale_sockets(&dir, "unbloatedtube-mpv-");
-        Self { socket: dir.join(format!("unbloatedtube-mpv-{}.sock", std::process::id())), child: None, host: None, inproc: false, inline: None, options: Vec::new(), bound: false, volume }
+        Self { socket: ipc::mpv_path(&dir, std::process::id()), child: None, host: None, inproc: false, inline: None, options: Vec::new(), bound: false, volume }
     }
 
     pub fn alive(&mut self) -> bool {
@@ -171,7 +182,7 @@ impl Player {
                 // Before `options`, so a --gpu-context in the user's extra options still wins.
                 .args(wid.map(|_| "--gpu-context=x11egl"))
                 // mpv's yt-dlp is this program, which answers from what was resolved ahead of time.
-                .args(process::own_exe().map(|exe| format!("--script-opts-append=ytdl_hook-ytdl_path={}", exe.display())))
+                .args(ytdl_hook_arg())
                 .envs(crate::backend::prefetch::environment())
                 .envs(crate::backend::proxy::url().map(|_| (crate::backend::prefetch::RELAY_ENV, "1")))
                 .args(options)
@@ -250,7 +261,7 @@ impl Player {
             "--title=unbloatedtube".to_string(),
             format!("--log-file={}", crate::backend::store::cache_dir().join("mpv.log").display()),
         ];
-        args.extend(process::own_exe().map(|exe| format!("--script-opts-append=ytdl_hook-ytdl_path={}", exe.display())));
+        args.extend(ytdl_hook_arg());
         args.extend(windowing.iter().cloned());
         args.extend(options.iter().cloned());
         args.extend(["--volume-max=100".to_string(), format!("--volume={}", self.volume), format!("--speed={speed}"), format!("--start={start}")]);
@@ -426,6 +437,8 @@ pub fn format_at(s: &Settings, pick: Option<u32>) -> String {
 /// mpv command-line options for the user's settings (everything but per-video ones).
 /// `pip`: play in mpv's own small always-on-top window instead of embedded.
 pub fn options(cfg: &Config, s: &Settings, pip: bool) -> Vec<String> {
+    // Without an embedded surface mpv always owns its window, so keep its own controls.
+    let pip = pip || cfg!(not(target_os = "linux"));
     window_options(cfg, s, pip, pip)
 }
 
@@ -490,7 +503,7 @@ fn window_options(_cfg: &Config, s: &Settings, own_window: bool, corner: bool) -
 pub fn play_separate(cfg: &Config, s: &Settings, url: &str, start: f64) -> Result<(), String> {
     let mut cmd = Command::new("mpv");
     cmd.env("PYCRYPTODOME_DISABLE_GMP", "1")
-        .args(process::own_exe().map(|exe| format!("--script-opts-append=ytdl_hook-ytdl_path={}", exe.display())))
+        .args(ytdl_hook_arg())
         .envs(crate::backend::prefetch::environment())
         .envs(crate::backend::proxy::url().map(|_| (crate::backend::prefetch::RELAY_ENV, "1")))
         .args(window_options(cfg, s, true, false))

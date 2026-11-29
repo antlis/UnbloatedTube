@@ -1,25 +1,56 @@
 //! Files with an owner and a lock.
 
 use std::fs::{File, OpenOptions};
-use std::os::fd::AsRawFd;
-use std::os::unix::fs::OpenOptionsExt;
 
-/// `OpenOptions` for a file only the user may read (mode 0600), set when it is created so it is
-/// never readable by others, not even briefly.
+#[cfg(unix)]
+use std::os::fd::AsRawFd;
+#[cfg(unix)]
+use std::os::unix::fs::OpenOptionsExt;
+#[cfg(not(unix))]
+use std::os::windows::io::AsRawHandle;
+#[cfg(not(unix))]
+use windows_sys::Win32::{Foundation::HANDLE, Storage::FileSystem::{LOCKFILE_EXCLUSIVE_LOCK, LOCKFILE_FAIL_IMMEDIATELY, LockFileEx}, System::IO::OVERLAPPED};
+
+/// `OpenOptions` for a file only the user may read. Unix sets 0600 when creating; Windows relies
+/// on the per-user config directory's ACL.
+// shortcut: no explicit DACL on Windows yet, add one if the inherited ACL is not private enough.
+#[cfg(unix)]
 pub(crate) fn private_file() -> OpenOptions {
     let mut options = OpenOptions::new();
     options.mode(0o600);
     options
 }
 
+#[cfg(not(unix))]
+pub(crate) fn private_file() -> OpenOptions {
+    OpenOptions::new()
+}
+
 /// Try to take the exclusive lock of `file` without waiting; whether it was taken. The lock goes
 /// when the file is closed.
+#[cfg(unix)]
 pub(crate) fn try_lock_exclusive(file: &File) -> bool {
     // SAFETY: flock on a descriptor the file owns.
     unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) == 0 }
 }
 
-#[cfg(test)]
+#[cfg(not(unix))]
+pub(crate) fn try_lock_exclusive(file: &File) -> bool {
+    let mut overlapped = OVERLAPPED::default();
+    // SAFETY: LockFileEx locks one byte through a handle the file owns.
+    unsafe {
+        LockFileEx(
+            file.as_raw_handle() as HANDLE,
+            LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
+            0,
+            1,
+            0,
+            &mut overlapped,
+        ) != 0
+    }
+}
+
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::io::Write;

@@ -2,10 +2,10 @@
 
 Ways to get the app, what each one needs, and where it keeps its files.
 
-Built for Linux, on X11 and on Wayland (see *Wayland* below); Windows and macOS are planned (see
-[TODO](roadmap.md)). Needs `mpv` (with its library, `libmpv`, which the usual `mpv` packages include),
-`yt-dlp` (recent: YouTube breaks old versions quickly) and `deno` (yt-dlp uses it for YouTube's
-JavaScript challenges).
+Built for Linux, on X11 and on Wayland (see *Wayland* below), and for Windows x86_64 (see *Windows*
+below); macOS is not supported (see [TODO](roadmap.md)). Needs `mpv` and `yt-dlp` (recent: YouTube
+breaks old versions quickly); Linux also needs `libmpv`, and `deno` is used for YouTube's JavaScript
+challenges where a package does not bring it.
 
 ## Wayland
 
@@ -43,6 +43,15 @@ newer: Ubuntu 22.04+, Debian 12+, Fedora, Arch). Unpack it and run `unbloatedtub
   `mpv` package has it, or `libmpv2` on Debian)
 
 Check the download with the `.sha256` file next to it (`sha256sum -c`).
+
+## Windows
+
+Releases have `unbloatedtube-X.Y.Z-x86_64-windows.zip` (with a `.sha256`). Unpack it and run
+`unbloatedtube.exe`. Install `mpv` and `yt-dlp` first and make sure both are on `PATH`: mpv opens
+its own window for the video, so there is no embedded surface, in-process player or `libmpv` to
+install. This MVP has no media keys, no single-instance command forwarding and no Unix yt-dlp
+prefetch helper; browser sign-in reads cookies through yt-dlp as on Linux. The zip is not signed,
+so Windows may warn about an unknown publisher.
 
 ## AppImage
 

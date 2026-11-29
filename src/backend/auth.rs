@@ -26,7 +26,7 @@ pub const BROWSERS: [(&str, &str, &[&str]); 5] = [
     ("Chrome", "chrome", &["google-chrome", "google-chrome-stable", "chrome"]),
     ("Chromium", "chromium", &["chromium", "chromium-browser"]),
     ("Brave", "brave", &["brave-browser", "brave"]),
-    ("Edge", "edge", &["microsoft-edge", "microsoft-edge-stable"]),
+    ("Edge", "edge", &["microsoft-edge", "microsoft-edge-stable", "msedge"]),
 ];
 
 impl Auth {
@@ -102,7 +102,11 @@ impl Auth {
             return false;
         };
         std::env::var_os("PATH")
-            .map(|path| std::env::split_paths(&path).any(|dir| bins.iter().any(|b| dir.join(b).is_file())))
+            .map(|path| {
+                std::env::split_paths(&path).any(|dir| {
+                    bins.iter().any(|b| dir.join(b).is_file() || (cfg!(windows) && dir.join(format!("{b}.exe")).is_file()))
+                })
+            })
             .unwrap_or(false)
     }
 

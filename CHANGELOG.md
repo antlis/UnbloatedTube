@@ -4,6 +4,14 @@ All notable changes to unbloated-youtube. Newest first.
 Versions follow [Semantic Versioning](https://semver.org): while below 1.0, a minor bump (0.2.0)
 may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
 
+## 0.48.0 - 2026-11-29
+
+### Added
+- **Windows x86_64 build.** The release has a `.zip` alongside the Linux archive and AppImage.
+  Video opens in mpv's own window there (the X11/Wayland embedding is Linux-only); mpv IPC uses a
+  named pipe, and `mpv` and `yt-dlp` need to be installed and on `PATH`. No media keys, CLI
+  single-instance forwarding or Unix yt-dlp prefetch on Windows yet.
+
 ## 0.47.4 - 2026-11-29
 
 ### Changed

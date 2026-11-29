@@ -1,6 +1,6 @@
 name: Release
 
-# A version tag builds the Linux binary and publishes a GitHub release with it.
+# A version tag builds Linux and Windows binaries and publishes a GitHub release with them.
 # "Run workflow" (workflow_dispatch) builds and uploads the archive as a workflow artifact only.
 on:
   push:
@@ -147,6 +147,59 @@ jobs:
       - name: Not configured
         if: env.AUR_SSH_KEY == ''
         run: echo "::notice::AUR_SSH_KEY is not set, so nothing was published to the AUR"
+
+  windows-x86_64:
+    # Windows MVP: mpv runs in its own window; the archive carries only the app (no libmpv/yt-dlp).
+    needs: linux-x86_64
+    runs-on: windows-latest
+    outputs:
+      archive: ${{ steps.pkg.outputs.archive }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+
+      # gpui's build script compiles its DirectX shaders with fxc.exe from the Windows SDK.
+      - name: Find the shader compiler
+        shell: bash
+        run: |
+          fxc=$(find "/c/Program Files (x86)/Windows Kits/10/bin" -type f -name fxc.exe -path '*/x64/*' | sort -V | tail -1)
+          [ -n "$fxc" ] || { echo "fxc.exe not found in the Windows SDK"; exit 1; }
+          echo "GPUI_FXC_PATH=$(cygpath -w "$fxc")" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc
+
+      - name: Package
+        id: pkg
+        shell: bash
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          name="unbloatedtube-${version}-x86_64-windows"
+          mkdir "$name"
+          cp target/x86_64-pc-windows-msvc/release/unbloatedtube.exe "$name/"
+          cp LICENSE README.md CHANGELOG.md "$name/"
+          powershell.exe -NoProfile -Command "Compress-Archive -Path '$name' -DestinationPath '$name.zip'"
+          sha256sum "$name.zip" > "$name.zip.sha256"
+          echo "archive=$name.zip" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pkg.outputs.archive }}
+          path: |
+            ${{ steps.pkg.outputs.archive }}
+            ${{ steps.pkg.outputs.archive }}.sha256
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ steps.pkg.outputs.archive }}
+        run: gh release upload "$GITHUB_REF_NAME" "$ARCHIVE" "$ARCHIVE.sha256"
 
   nix-cache:
     # Builds the Nix package once and pushes it, with its compiled dependencies, to a Cachix cache,

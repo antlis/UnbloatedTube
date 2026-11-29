@@ -72,6 +72,7 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
+    #[cfg(unix)]
     #[test]
     fn copies_once_and_updates_once_a_day() {
         use std::os::unix::fs::PermissionsExt;
