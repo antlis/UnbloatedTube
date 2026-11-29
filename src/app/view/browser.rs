@@ -254,14 +254,25 @@ impl Unbloated {
             );
         for (i, g) in self.groups.iter().enumerate() {
             let name = g.name.clone();
+            let shown = self.group_size(g);
+            let saved = g.channels.len();
+            let note = if saved > shown {
+                format!("{shown} of {saved} saved channels are in your current subscriptions.\nThe rest stay saved but aren't shown in this group.")
+            } else {
+                format!("{shown} subscribed channels")
+            };
             bar = bar.child(
                 self.chip(("group", i), g.name.clone(), active.as_deref() == Some(g.name.as_str()))
                     // Channel count, dimmer than the name.
-                    .child(div().ml(px(6.)).opacity(0.6).child(self.group_size(g).to_string()))
+                    .child(div().ml(px(6.)).opacity(0.6).child(shown.to_string()))
+                    .tooltip(tip(note))
                     .on_click_hinted(&self.hint_reg(), cx, move |this, _, _, cx| this.select_group(Some(name.clone()), cx)),
             );
         }
         bar = bar.child(self.new_group_chip(window, cx));
+        if matches!(&self.subs.groups, Load::Loading(_)) {
+            bar = bar.child(div().text_xs().text_color(themed(MUTED)).child("Refreshing subscriptions…"));
+        }
         if let Some(name) = active {
             let confirming = self.confirm_delete_group.as_deref() == Some(name.as_str());
             bar = bar.child(
@@ -293,10 +304,18 @@ impl Unbloated {
         for (i, g) in self.groups.iter().enumerate() {
             let member = g.channels.iter().any(|c| c == channel);
             let (name, ch) = (g.name.clone(), channel.to_string());
+            let shown = self.group_size(g);
+            let saved = g.channels.len();
+            let note = if saved > shown {
+                format!("{shown} of {saved} saved channels are in your current subscriptions.\nThe rest stay saved but aren't shown in this group.")
+            } else {
+                format!("{shown} subscribed channels")
+            };
             row = row.child(
                 self.chip(("member", i), g.name.clone(), member)
                     // Channel count, as in the group bar of the list.
-                    .child(div().ml(px(6.)).opacity(0.6).child(self.group_size(g).to_string()))
+                    .child(div().ml(px(6.)).opacity(0.6).child(shown.to_string()))
+                    .tooltip(tip(note))
                     .on_click_hinted(&self.hint_reg(), cx, move |this, _, _, cx| this.toggle_membership(&name, &ch, cx)),
             );
         }
