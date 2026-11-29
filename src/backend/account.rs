@@ -1035,7 +1035,7 @@ fn export_browser_cookies(browser: &str) -> Result<(String, String), String> {
             .args(["--", "file:///nonexistent"])
             .stdin(Stdio::null())
             .output()
-            .map_err(|e| format!("cannot run yt-dlp: {e}"))?;
+            .map_err(|e| format!("cannot run yt-dlp ({e}) — install it and put it on PATH, then try again"))?;
         let report = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
         // Chromium keeps its cookie keys in the system keyring; yt-dlp's automatic
         // backend can miss them and export only the plain cookies.

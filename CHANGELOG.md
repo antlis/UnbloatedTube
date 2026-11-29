@@ -4,6 +4,15 @@ All notable changes to unbloated-youtube. Newest first.
 Versions follow [Semantic Versioning](https://semver.org): while below 1.0, a minor bump (0.2.0)
 may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
 
+## 0.48.1 - 2026-11-29
+
+### Fixed
+- **Windows browser detection.** Brave and the other supported browsers are now found in their
+  normal Windows install locations, not only on `PATH`, so they show as detected and "Sign in
+  again" opens the right one.
+- **Manual cookie import.** Paths quoted by Windows Explorer's "Copy as path" are accepted.
+- A missing `yt-dlp` now says to install it and put it on `PATH`.
+
 ## 0.48.0 - 2026-11-29
 
 ### Added

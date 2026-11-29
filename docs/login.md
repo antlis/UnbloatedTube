@@ -7,8 +7,10 @@ login, taken from your browser's cookies. On first run the app offers **Connect 
 later under Settings → Connect YouTube: pick a browser, the app reads that browser's own
 YouTube session (you stay signed in in your browser; no password is ever asked or stored),
 checks it in three quick steps and shows your account. An exported `cookies.txt` can be
-imported under Advanced instead. **Log out** forgets the app's copy; for a `config.toml`
-login it comments those lines out instead (uncomment them to return).
+imported under Advanced instead: export a Netscape `cookies.txt` from a browser signed in to
+YouTube, paste its path into Settings → Account → Advanced (quotes copied from Windows Explorer
+are accepted) and press **Import**. The app keeps its own private copy. **Log out** forgets that
+copy; for a `config.toml` login it comments those lines out instead (uncomment them to return).
 
 Reading a browser's cookies takes a few seconds, so the app keeps the last read for the next
 start, for up to 12 hours: in `$XDG_RUNTIME_DIR/unbloatedtube-cookies.txt` (a private folder
@@ -61,8 +63,12 @@ convenient, nothing to type, and it has limits worth knowing:
   them in an encrypted database it holds open.
 - **A login set in `config.toml` wins** over the one in Settings, and Log out comments it out
   there instead of forgetting it.
-- **Windows and macOS** are untested; reading cookies may differ there (newer Chromium versions
-  on Windows encrypt them in a way yt-dlp may not read).
+- **Windows:** `yt-dlp` must be installed and on `PATH` (for example
+  `winget install yt-dlp.yt-dlp`). Brave's default profile is read from
+  `%LOCALAPPDATA%\BraveSoftware\Brave-Browser\User Data`; a different profile can be named in
+  `config.toml` with a single-quoted Windows path, e.g.
+  `cookies_from_browser = 'brave:C:\Users\me\AppData\Local\BraveSoftware\Brave-Browser\User Data\Profile 1'`.
+  macOS is untested; newer Chromium versions may encrypt cookies in a way yt-dlp cannot read.
 
 What would remove most of these: a login the app owns (its own browser profile you sign in to
 once, refreshed in the background). Not built yet; see the TODO.

@@ -327,7 +327,7 @@ impl Unbloated {
         account::forget();
         self.account = None;
         let url = "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F";
-        self.notice = Some(match platform::desktop::open_url_in(self.cfg.auth.browser_programs(), url) {
+        self.notice = Some(match platform::desktop::open_url_in(&self.cfg.auth.browser_executables(), url) {
             Ok(()) => "Sign in to YouTube in the browser that opened, then press Try again.".to_string(),
             Err(e) => format!("Couldn't open the browser: {e}"),
         });
@@ -402,7 +402,8 @@ impl Unbloated {
 
     /// Validate a cookies.txt and keep a private 0600 copy of it as the login.
     pub(crate) fn import_cookies(&mut self, cx: &mut Context<Self>) {
-        let given = self.import_path.trim();
+        // Explorer's "Copy as path" includes quotes; a pasted path should just work.
+        let given = self.import_path.trim().trim_matches('"');
         if given.is_empty() {
             return;
         }

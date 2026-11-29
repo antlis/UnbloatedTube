@@ -386,8 +386,8 @@ impl Unbloated {
         });
         // Preselect the system default browser if it's one of ours, else the first found in PATH.
         let connect_browser = Auth::default_browser()
-            .filter(|s| Auth::on_path(s))
-            .or_else(|| BROWSERS.iter().map(|(_, spec, _)| *spec).find(|spec| Auth::on_path(spec)))
+            .filter(|s| Auth::installed(s))
+            .or_else(|| BROWSERS.iter().map(|(_, spec, _)| *spec).find(|spec| Auth::installed(spec)))
             .unwrap_or(BROWSERS[0].1)
             .to_string();
         let mut app = Self {

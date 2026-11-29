@@ -29,6 +29,16 @@ pub const BROWSERS: [(&str, &str, &[&str]); 5] = [
     ("Edge", "edge", &["microsoft-edge", "microsoft-edge-stable", "msedge"]),
 ];
 
+/// Where Windows installs browsers by default; they are not on PATH.
+#[cfg(windows)]
+const WINDOWS_BROWSER_PATHS: [(&str, &[&str]); 5] = [
+    ("firefox", &["Mozilla Firefox\\firefox.exe"]),
+    ("chrome", &["Google\\Chrome\\Application\\chrome.exe"]),
+    ("chromium", &["Chromium\\Application\\chrome.exe"]),
+    ("brave", &["BraveSoftware\\Brave-Browser\\Application\\brave.exe"]),
+    ("edge", &["Microsoft\\Edge\\Application\\msedge.exe"]),
+];
+
 impl Auth {
     /// The browser part of a yt-dlp spec ("firefox:/path" → "firefox",
     /// "brave+gnomekeyring" → "brave").
@@ -41,12 +51,14 @@ impl Auth {
     /// ("firefox:/path"), where which browser it is can't be told: the system's default opens it.
     pub fn browser_programs(&self) -> &'static [&'static str] {
         match self {
-            Auth::Browser(spec) if !spec.contains(':') => {
-                let name = Self::browser_name(spec);
-                BROWSERS.iter().find(|(_, yt_dlp, _)| *yt_dlp == name).map_or(&[], |(_, _, programs)| *programs)
-            }
+            Auth::Browser(spec) if !spec.contains(':') => Self::programs_for(spec).unwrap_or(&[]),
             _ => &[],
         }
+    }
+
+    fn programs_for(spec: &str) -> Option<&'static [&'static str]> {
+        let name = Self::browser_name(spec);
+        BROWSERS.iter().find(|(_, yt_dlp, _)| *yt_dlp == name).map(|(_, _, programs)| *programs)
     }
 
     /// config.toml's `cookies_file` / `cookies_from_browser` first, then auth.json.
@@ -95,19 +107,56 @@ impl Auth {
         BROWSERS.iter().find(|(_, _, bins)| bins.iter().any(|b| *b == id)).map(|(_, spec, _)| *spec)
     }
 
-    /// Is this browser's executable on PATH? (Used to mark detected browsers and to
-    /// fall back when no usable default was found.)
-    pub fn on_path(spec: &str) -> bool {
-        let Some((.., bins)) = BROWSERS.iter().find(|(_, s, _)| *s == Self::browser_name(spec)) else {
-            return false;
+    /// Executables to try for this browser: its names on PATH, plus the standard Windows
+    /// install locations (browsers there are not on PATH).
+    fn browser_path_candidates(spec: &str) -> Vec<PathBuf> {
+        let name = Self::browser_name(spec);
+        let Some(bins) = Self::programs_for(spec) else {
+            return Vec::new();
         };
-        std::env::var_os("PATH")
-            .map(|path| {
-                std::env::split_paths(&path).any(|dir| {
-                    bins.iter().any(|b| dir.join(b).is_file() || (cfg!(windows) && dir.join(format!("{b}.exe")).is_file()))
-                })
-            })
-            .unwrap_or(false)
+        let mut paths: Vec<PathBuf> = bins
+            .iter()
+            .map(|b| PathBuf::from(if cfg!(windows) { format!("{b}.exe") } else { (*b).to_string() }))
+            .collect();
+        #[cfg(windows)]
+        {
+            let relative = WINDOWS_BROWSER_PATHS.iter().find(|(s, _)| *s == name).map_or(&[][..], |(_, p)| *p);
+            for base in ["LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)"] {
+                if let Some(dir) = std::env::var_os(base) {
+                    for path in relative {
+                        paths.push(PathBuf::from(&dir).join(path));
+                    }
+                }
+            }
+        }
+        paths
+    }
+
+    /// Executables to open for the configured browser; empty for a profile given by path,
+    /// where which browser it is can't be told.
+    pub fn browser_executables(&self) -> Vec<PathBuf> {
+        match self {
+            Auth::Browser(spec) if !spec.contains(':') => Self::browser_path_candidates(spec),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Is this browser installed and detectable? (Used to mark detected browsers and to
+    /// fall back when no usable default was found.)
+    pub fn installed(spec: &str) -> bool {
+        #[cfg(windows)]
+        {
+            Self::browser_path_candidates(spec).iter().any(|p| p.exists())
+        }
+        #[cfg(not(windows))]
+        {
+            let Some(bins) = Self::programs_for(spec) else {
+                return false;
+            };
+            std::env::var_os("PATH")
+                .map(|path| std::env::split_paths(&path).any(|dir| bins.iter().any(|b| dir.join(b).is_file())))
+                .unwrap_or(false)
+        }
     }
 
     fn path() -> PathBuf {
@@ -153,5 +202,12 @@ mod tests {
         assert!(Auth::Browser("vivaldi".into()).browser_programs().is_empty());
         assert!(Auth::None.browser_programs().is_empty());
         assert!(Auth::CookiesFile("/tmp/c.txt".into()).browser_programs().is_empty());
+    }
+
+    #[test]
+    fn browser_executables_follow_the_configured_browser() {
+        let brave = Auth::Browser("brave+gnomekeyring".into()).browser_executables();
+        assert!(brave.iter().any(|p| p.to_string_lossy().contains("brave")));
+        assert!(Auth::Browser("firefox:/tmp/profile".into()).browser_executables().is_empty());
     }
 }

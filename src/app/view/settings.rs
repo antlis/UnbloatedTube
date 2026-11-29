@@ -214,7 +214,7 @@ impl Unbloated {
         let source = self.cfg.auth.source_label().unwrap_or_default();
         let config_toml = store::config_dir().join("config.toml");
         let connect = self.connect.clone();
-        let detected: Vec<&str> = BROWSERS.iter().filter(|(_, spec, _)| Auth::on_path(spec)).map(|(name, ..)| *name).collect();
+        let detected: Vec<&str> = BROWSERS.iter().filter(|(_, spec, _)| Auth::installed(spec)).map(|(name, ..)| *name).collect();
         let dot_line = |glyph: &'static str, text: String, color: u32| {
             div()
                 .px_4()

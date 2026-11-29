@@ -33,11 +33,10 @@ pub(crate) fn open_url(url: &str) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Open `url` with the first of `programs` that starts, else in the default browser.
-pub(crate) fn open_url_in(programs: &[&str], url: &str) -> std::io::Result<()> {
+/// Open `url` with the first executable that starts, else in the default browser.
+pub(crate) fn open_url_in(programs: &[std::path::PathBuf], url: &str) -> std::io::Result<()> {
     for program in programs {
-        let name = if cfg!(windows) && !program.ends_with(".exe") { format!("{program}.exe") } else { program.to_string() };
-        if let Ok(child) = Command::new(&name)
+        if let Ok(child) = Command::new(program)
             .arg(url)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -52,7 +51,7 @@ pub(crate) fn open_url_in(programs: &[&str], url: &str) -> std::io::Result<()> {
 }
 
 /// The default browser's yt-dlp spec hint. Linux can ask xdg-settings; Windows opens the default
-/// browser through `cmd` and detects installed browsers from PATH in `auth::on_path`.
+/// browser through `cmd` and detects installed browsers in `auth::installed`.
 #[cfg(unix)]
 pub(crate) fn default_browser_id() -> Option<String> {
     std::env::var("XDG_DEFAULT_BROWSER").ok().filter(|s| !s.is_empty()).or_else(|| {
