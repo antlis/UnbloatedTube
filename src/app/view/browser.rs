@@ -257,7 +257,7 @@ impl Unbloated {
             let shown = self.group_size(g);
             let saved = g.channels.len();
             let note = if saved > shown {
-                format!("{shown} of {saved} saved channels are in your current subscriptions.\nThe rest stay saved but aren't shown in this group.")
+                format!("{shown} of {saved} channels in this group are in your subscriptions.\nThe other {} aren't in your subscription list right now.", saved - shown)
             } else {
                 format!("{shown} subscribed channels")
             };
@@ -307,7 +307,7 @@ impl Unbloated {
             let shown = self.group_size(g);
             let saved = g.channels.len();
             let note = if saved > shown {
-                format!("{shown} of {saved} saved channels are in your current subscriptions.\nThe rest stay saved but aren't shown in this group.")
+                format!("{shown} of {saved} channels in this group are in your subscriptions.\nThe other {} aren't in your subscription list right now.", saved - shown)
             } else {
                 format!("{shown} subscribed channels")
             };

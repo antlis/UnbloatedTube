@@ -4,11 +4,23 @@ All notable changes to unbloated-youtube. Newest first.
 Versions follow [Semantic Versioning](https://semver.org): while below 1.0, a minor bump (0.2.0)
 may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
 
+## 0.47.4 - 2026-11-29
+
+### Changed
+- **Clearer group tooltip wording.** It now says how many channels in a group are in your subscription
+  list, without calling them "hidden members".
+
+### Fixed
+- **Videos reach YouTube history.** Playing a video now sends the same watch ping casting already
+  used, when signed in; local history is unchanged.
+- **"Play in separate window" saves history.** It now records the video locally and on YouTube like
+  normal playback, instead of only opening an mpv window.
+
 ## 0.47.3 - 2026-11-29
 
 ### Added
 - **Group chips explain their count.** Hovering one says how many saved channels are in your current
-  subscription list, so hidden members no longer look like missing subscriptions.
+  subscription list, so saved channels outside it no longer look like missing subscriptions.
 - **Subscriptions show a "Refreshing…" note** while YouTube's channel list reloads.
 
 ## 0.47.2 - 2026-11-29

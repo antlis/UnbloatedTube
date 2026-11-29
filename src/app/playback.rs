@@ -6,7 +6,14 @@ impl Unbloated {
     /// you left it; the app's player keeps what it plays.
     pub(crate) fn play_separate(&mut self, video: &Video, cx: &mut Context<Self>) {
         let start = self.history.position(&video.id);
-        self.notice = Some(match player::play_separate(&self.cfg, &self.settings, &self.media_path(video), start) {
+        let result = player::play_separate(&self.cfg, &self.settings, &self.media_path(video), start);
+        if result.is_ok() {
+            // Same record as playing in the app: local history and, when signed in, YouTube's.
+            self.history.touch(video);
+            self.history.save();
+            self.mark_watched(&video.id, cx);
+        }
+        self.notice = Some(match result {
             Ok(()) => format!("Playing \"{}\" in a separate window", video.title),
             Err(e) => e,
         });
@@ -79,7 +86,9 @@ impl Unbloated {
             self.cast_list(Some(name), vec![video.clone()], cx);
             self.current = Some(video);
         } else {
+            let id = video.id.clone();
             self.start(video, false);
+            self.mark_watched(&id, cx);
         }
         if !self.cfg.has_auth() && channel_changed {
             self.load_recs(cx);
