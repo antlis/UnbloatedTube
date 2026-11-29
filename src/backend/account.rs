@@ -555,14 +555,7 @@ impl Account {
             if seen.len() >= limit || seen.len() == before {
                 break;
             }
-            // The page's last continuation is its "more" one (earlier ones are filter chips).
-            let mut token = None;
-            walk(&resp, &mut |key, v| {
-                if key == "continuationCommand" {
-                    token = v["token"].as_str().map(String::from).or(token.take());
-                }
-            });
-            let Some(token) = token else { break };
+            let Some(token) = continuation_token(&resp) else { break };
             match self.post(endpoint, json!({ "continuation": token })) {
                 Ok(next) => resp = next,
                 Err(_) if !seen.is_empty() => break,
@@ -1010,6 +1003,17 @@ fn walk(v: &Value, f: &mut impl FnMut(&str, &Value)) {
     }
 }
 
+/// The page's "more" token. Later continuation commands are filter chips or buttons.
+fn continuation_token(page: &Value) -> Option<String> {
+    let mut token = None;
+    walk(page, &mut |key, v| {
+        if token.is_none() && key == "continuationCommand" {
+            token = v["token"].as_str().map(String::from);
+        }
+    });
+    token
+}
+
 fn export_browser_cookies(browser: &str) -> Result<(String, String), String> {
     let dir = crate::platform::paths::runtime_dir();
     // Exports can overlap (the Connect check next to a status fetch), so each call gets
@@ -1086,5 +1090,14 @@ mod tests {
         }
         assert!(needs_login("like/like", &json!({})));
         assert!(needs_login("playlist/get_add_to_playlist", &json!({})));
+    }
+
+    #[test]
+    fn the_more_token_comes_before_filter_chips() {
+        let page = json!({
+            "contents": { "continuationItemRenderer": { "continuationEndpoint": { "continuationCommand": { "token": "more" } } } },
+            "header": { "chips": [{ "chipViewModel": { "continuationCommand": { "token": "chip" } } }] }
+        });
+        assert_eq!(continuation_token(&page).as_deref(), Some("more"));
     }
 }

@@ -257,7 +257,7 @@ impl Unbloated {
             bar = bar.child(
                 self.chip(("group", i), g.name.clone(), active.as_deref() == Some(g.name.as_str()))
                     // Channel count, dimmer than the name.
-                    .child(div().ml(px(6.)).opacity(0.6).child(g.channels.len().to_string()))
+                    .child(div().ml(px(6.)).opacity(0.6).child(self.group_size(g).to_string()))
                     .on_click_hinted(&self.hint_reg(), cx, move |this, _, _, cx| this.select_group(Some(name.clone()), cx)),
             );
         }
@@ -296,7 +296,7 @@ impl Unbloated {
             row = row.child(
                 self.chip(("member", i), g.name.clone(), member)
                     // Channel count, as in the group bar of the list.
-                    .child(div().ml(px(6.)).opacity(0.6).child(g.channels.len().to_string()))
+                    .child(div().ml(px(6.)).opacity(0.6).child(self.group_size(g).to_string()))
                     .on_click_hinted(&self.hint_reg(), cx, move |this, _, _, cx| this.toggle_membership(&name, &ch, cx)),
             );
         }

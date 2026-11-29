@@ -340,6 +340,24 @@ impl Unbloated {
         cx.notify();
     }
 
+    /// The refresh button: reload the tab and restart the video at the same spot. mpv can keep
+    /// running with only audio or a stuck picture; a fresh load gets it back without a restart.
+    pub(crate) fn refresh(&mut self, cx: &mut Context<Self>) {
+        self.load_tab(cx);
+        if self.casting.is_some() || !self.player.alive() {
+            return;
+        }
+        let Some(video) = self.current.clone() else { return };
+        let (position, paused) = self.state.as_ref().map(|s| (s.position, s.paused)).unwrap_or((0., false));
+        prefetch::forget(&video.id);
+        self.stall = None;
+        self.stall_retried = None;
+        self.link_start = Some(position);
+        self.start(video, paused);
+        self.sync_embed();
+        cx.notify();
+    }
+
     /// Next playback speed in SPEEDS, wrapping around.
     pub(crate) fn cycle_speed(&mut self, cx: &mut Context<Self>) {
         let i = SPEEDS.iter().position(|s| *s == self.settings.speed).map_or(1, |i| (i + 1) % SPEEDS.len());

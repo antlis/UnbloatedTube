@@ -151,7 +151,7 @@ impl Render for Unbloated {
                     .hover(|d| d.bg(themed(HOVER)))
                     .child(icon)
                     .tooltip(tip_left("Refresh"))
-                    .on_click_hinted(&self.hint_reg(), cx, |this, _, _, cx| this.load_tab(cx))
+                    .on_click_hinted(&self.hint_reg(), cx, |this, _, _, cx| this.refresh(cx))
             })
             .child(
                 div()

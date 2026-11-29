@@ -4,7 +4,18 @@ All notable changes to unbloated-youtube. Newest first.
 Versions follow [Semantic Versioning](https://semver.org): while below 1.0, a minor bump (0.2.0)
 may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
 
-## Unreleased
+## 0.47.2 - 2026-11-29
+
+### Fixed
+- **Pasted links play again.** The app still passed account cookies to its own yt-dlp lookup, where
+  YouTube answers with no formats; every video lookup now runs without them. Account features still
+  use the browser login.
+- **Refresh restarts the video.** The refresh button reloads the current video at the same position,
+  so a stuck picture or audio-only playback recovers without restarting the app.
+- **All your subscriptions load again.** YouTube moved the "more" page token ahead of its filter
+  chips; the app was following a chip and showed only the first ~100 channels, so groups looked empty.
+- **Group counts match the channels the group opens.** Stale saved memberships no longer inflate a
+  group's badge.
 
 ## 0.47.1 - 2026-11-29
 

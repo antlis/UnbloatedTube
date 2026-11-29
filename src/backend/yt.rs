@@ -112,14 +112,14 @@ struct Entry {
 }
 
 /// Run yt-dlp on `targets`, calling `on` for each entry as soon as yt-dlp prints it.
+/// No browser cookies here: signed-in YouTube player APIs return no formats, even for public videos.
 /// PYCRYPTODOME_DISABLE_GMP: pycryptodome otherwise hunts for libgmp via ctypes' find_library,
 /// which on NixOS shells out to the C compiler and adds ~1.7s to every yt-dlp start.
-fn stream(cfg: &Config, targets: &[String], limit: usize, mut on: impl FnMut(Entry)) -> Result<(), String> {
+fn stream(_cfg: &Config, targets: &[String], limit: usize, mut on: impl FnMut(Entry)) -> Result<(), String> {
     let mut child = crate::backend::prefetch::ytdlp()
         .env("PYCRYPTODOME_DISABLE_GMP", "1")
         .args(["--no-update", "--flat-playlist", "-j", "--no-warnings"])
         .args(["--playlist-end", &limit.to_string()])
-        .args(cfg.cookie_args())
         .args(targets)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -173,7 +173,6 @@ pub fn comments(cfg: &Config, video_id: &str, limit: usize, on: &mut dyn FnMut(C
         .env("PYCRYPTODOME_DISABLE_GMP", "1")
         .args(["--no-update", "--no-warnings", "--skip-download", "--write-comments", "-j", "--no-playlist"])
         .args(["--extractor-args", &format!("youtube:max_comments={limit},{limit},0,0;comment_sort=top")])
-        .args(cfg.cookie_args())
         .arg(format!("https://www.youtube.com/watch?v={video_id}"))
         .stdin(Stdio::null())
         .output()
@@ -213,7 +212,6 @@ pub fn description(cfg: &Config, video_id: &str, on: &mut dyn FnMut(String)) -> 
     let out = crate::backend::prefetch::ytdlp()
         .env("PYCRYPTODOME_DISABLE_GMP", "1")
         .args(["--no-update", "--no-warnings", "--skip-download", "-j", "--no-playlist"])
-        .args(cfg.cookie_args())
         .arg(format!("https://www.youtube.com/watch?v={video_id}"))
         .stdin(Stdio::null())
         .output()
@@ -654,7 +652,6 @@ pub fn subtitles(cfg: &Config, id: &str, langs: &str, auto: bool, dir: &std::pat
             .args(["--sub-format", "vtt", "--sub-langs", &langs.join(",")])
             .arg("-o")
             .arg(dir.join("%(id)s.%(ext)s"))
-            .args(cfg.cookie_args())
             .arg(format!("https://www.youtube.com/watch?v={id}"))
             .stdin(Stdio::null())
             .output()
@@ -695,11 +692,10 @@ pub struct CaptionLang {
 
 /// The caption tracks of a video: its own ones first, then the generated ones (the speech
 /// recognition track, `xx-orig`, and its translations into every language YouTube offers).
-pub fn caption_langs(cfg: &Config, id: &str) -> Result<Vec<CaptionLang>, String> {
+pub fn caption_langs(_cfg: &Config, id: &str) -> Result<Vec<CaptionLang>, String> {
     let out = crate::backend::prefetch::ytdlp()
         .env("PYCRYPTODOME_DISABLE_GMP", "1")
         .args(["--no-update", "--no-warnings", "--skip-download", "-j", "--no-playlist"])
-        .args(cfg.cookie_args())
         .arg(format!("https://www.youtube.com/watch?v={id}"))
         .stdin(Stdio::null())
         .output()
@@ -872,9 +868,9 @@ pub fn votes(id: &str) -> Result<(u64, u64), String> {
 }
 
 /// One video's details by id, for a pasted link.
-pub fn video(cfg: &Config, id: &str) -> Result<Video, String> {
+pub fn video(_cfg: &Config, id: &str) -> Result<Video, String> {
     let mut found = None;
-    stream(cfg, &[format!("https://www.youtube.com/watch?v={id}")], 1, |e| {
+    stream(_cfg, &[format!("https://www.youtube.com/watch?v={id}")], 1, |e| {
         if found.is_none() {
             found = to_video(e);
         }
@@ -972,7 +968,7 @@ pub fn fmt_duration(secs: f64) -> String {
 
 /// Download a video into `dir`, reporting progress (0–100) as yt-dlp prints it.
 /// Returns the final file path.
-pub fn download(cfg: &Config, url: &str, format: &str, dir: &std::path::Path, mut progress: impl FnMut(f32)) -> Result<String, String> {
+pub fn download(_cfg: &Config, url: &str, format: &str, dir: &std::path::Path, mut progress: impl FnMut(f32)) -> Result<String, String> {
     let mut child = Command::new("yt-dlp")
         .env("PYCRYPTODOME_DISABLE_GMP", "1")
         // --print implies --quiet, which would hide progress; --progress brings it back.
@@ -982,7 +978,6 @@ pub fn download(cfg: &Config, url: &str, format: &str, dir: &std::path::Path, mu
         .arg("-P")
         .arg(dir)
         .args(["-o", "%(title)s [%(id)s].%(ext)s"])
-        .args(cfg.cookie_args())
         .arg(url)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())

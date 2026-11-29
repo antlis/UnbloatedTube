@@ -105,7 +105,7 @@ pub fn ytdlp() -> Command {
 
 /// Resolve `id` as mpv's yt-dlp hook would for `format` (the flags are the ones it passes, minus
 /// the watched ping) and keep the answer. Blocking: run it on a background thread.
-pub fn fetch(cfg: &Config, id: &str, format: &str) -> Result<(), String> {
+pub fn fetch(_cfg: &Config, id: &str, format: &str) -> Result<(), String> {
     let path = file(id, format);
     if fresh(&path) {
         return Ok(());
@@ -114,7 +114,6 @@ pub fn fetch(cfg: &Config, id: &str, format: &str) -> Result<(), String> {
     let out = ytdlp()
         .args(["--no-update", "--no-warnings", "-J", "--flat-playlist", "--sub-format", "ass/srt/best", "--format", format])
         .args(["--sub-langs", "all", "--write-srt", "--no-playlist"])
-        .args(cfg.cookie_args())
         .arg("--")
         .arg(format!("https://www.youtube.com/watch?v={id}"))
         .stdin(Stdio::null())

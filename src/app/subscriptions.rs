@@ -120,6 +120,12 @@ impl Unbloated {
         self.groups.iter().find(|g| g.name == name)
     }
 
+    /// Group size as the list shows it: members that are still subscriptions and match the filter.
+    /// A group can hold channels you later unfollow, and `group_items` only lists subscriptions.
+    pub(crate) fn group_size(&self, group: &ChannelGroup) -> usize {
+        count_group(group, self.subs.groups.items(), &self.list_filter.trim().to_lowercase())
+    }
+
     /// Whether a feed video's channel is in the active group (always true without one).
     pub(crate) fn in_active_group(&self, v: &Video) -> bool {
         self.active_group().is_none_or(|g| channel_of(v).is_some_and(|c| g.channels.iter().any(|m| m == c)))
@@ -243,5 +249,30 @@ impl Unbloated {
         }
         self.history.set_channel(id, name, &url);
         self.history.save();
+    }
+}
+
+/// Group members that are still subscriptions and match the list filter: what opening it shows.
+fn count_group(group: &ChannelGroup, subs: &[Group], filter: &str) -> usize {
+    subs.iter()
+        .filter(|c| group.channels.contains(&c.id) && (filter.is_empty() || c.title.to_lowercase().contains(filter)))
+        .count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sub(id: &str, title: &str) -> Group {
+        Group { id: id.into(), title: title.into(), url: String::new(), thumb: None, subscribers: None, privacy: None }
+    }
+
+    #[test]
+    fn group_count_is_what_the_list_shows() {
+        let group = ChannelGroup { name: "Games".into(), channels: vec!["UC1".into(), "UC2".into(), "UC3".into()] };
+        let subs = vec![sub("UC1", "Alpha"), sub("UC3", "Gamma")];
+        assert_eq!(count_group(&group, &subs, ""), 2);
+        assert_eq!(count_group(&group, &subs, "alpha"), 1);
+        assert_eq!(count_group(&group, &subs, "beta"), 0);
     }
 }
