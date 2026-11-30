@@ -4,6 +4,13 @@ All notable changes to GPUTube. Newest first.
 Versions follow [Semantic Versioning](https://semver.org): while below 1.0, a minor bump (0.2.0)
 may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
 
+## 0.51.0 - 2026-12-01
+
+### Added
+- **Search filters and sorting.** Chips under the search field cycle sort (relevance, upload date,
+  views, rating), upload date, length and type (videos, any, Shorts only). YouTube's search API
+  gets them as InnerTube params; the yt-dlp fallback still filters length and Shorts.
+
 ## 0.50.1 - 2026-11-30
 
 ### Fixed
