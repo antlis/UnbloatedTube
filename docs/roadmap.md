@@ -1,6 +1,6 @@
 # Roadmap
 
-What is not done yet, most important first, then the details of each open item. The version history is in [CHANGELOG.md](../CHANGELOG.md).
+What is not done yet, most important first, then the details of each open item. Open work is tracked as [issues](https://github.com/antlis/gputube/issues); this file keeps the reasoning and measurements behind them. The version history is in [CHANGELOG.md](../CHANGELOG.md).
 
 **Priorities**, most important first. Ranked by how much each one helps people who are put off by
 YouTube's own site (the criticism of its 2026 redesign: search, subscriptions, playlist tools,
@@ -44,6 +44,8 @@ Decided already, with the measurements behind each: keep deno as yt-dlp's JavaSc
 
 Everything else below is unranked: ideas and open details, none of them urgent.
 
+- **DPI-blocked networks (zapret2)**: issue [#77](https://github.com/antlis/gputube/issues/77) — research opt-in help for countries where YouTube is blocked by DPI.
+- **Windows SmartScreen warning (signing/MSIX)**: issue [#78](https://github.com/antlis/gputube/issues/78) — decide between free OSS signing, the Store/MSIX and paid certificates.
 - **Open YouTube links in the app** (instead of the browser). `gputube <url>` works
   now (see [Command line](integrations.md#command-line)); what's left is links from other programs:
   - A `.desktop` file can only claim a whole URL scheme, not one domain, so a small

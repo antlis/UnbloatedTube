@@ -97,7 +97,7 @@ mv "$work/deno/deno.exe" "$stage/runtime/deno/"
 cp "$here/NOTICE.md" "$stage/licenses/NOTICE.md"
 get "https://raw.githubusercontent.com/yt-dlp/yt-dlp/${ytdlp_version}/LICENSE" "$stage/licenses/yt-dlp-LICENSE"
 get "https://raw.githubusercontent.com/yt-dlp/yt-dlp/${ytdlp_version}/THIRD_PARTY_LICENSES.txt" "$stage/licenses/yt-dlp-THIRD_PARTY_LICENSES.txt"
-for license in COPYRIGHT LICENSE.GPL LICENSE.LGPL; do
+for license in Copyright LICENSE.GPL LICENSE.LGPL; do
   get "https://raw.githubusercontent.com/mpv-player/mpv/${mpv_commit}/${license}" "$stage/licenses/mpv-${license}"
 done
 
