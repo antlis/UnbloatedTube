@@ -59,7 +59,12 @@ sed -e "/^# pkgver and sha256sums here are only a template/d" \
   } > "$work/pkg/.SRCINFO"
 )
 
-git clone -q "$aur" "$work/aur"
+if ! git clone -q "$aur" "$work/aur"; then
+  # The first push creates a new AUR package; there is nothing to clone yet.
+  mkdir "$work/aur"
+  git -C "$work/aur" init -q -b master
+  git -C "$work/aur" remote add origin "$aur"
+fi
 cp "$work/pkg/PKGBUILD" "$work/pkg/.SRCINFO" "$work/aur/"
 cd "$work/aur"
 git add PKGBUILD .SRCINFO

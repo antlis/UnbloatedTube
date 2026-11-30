@@ -3,7 +3,7 @@
 # one in, so an upgrade moves installs over by itself; once the AUR has merged it into
 # gputube-bin it can be removed (pacman -R unbloatedtube-bin).
 pkgname=unbloatedtube-bin
-pkgver=0.48.1
+pkgver=0.49.0
 pkgrel=1
 pkgdesc='Transitional package: the app is now GPUTube (gputube-bin)'
 arch=('any')

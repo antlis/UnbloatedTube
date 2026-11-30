@@ -16,7 +16,7 @@ It is **keyboard-driven**: playback, lists, tabs, panes and column layout all ha
 `Tab` moves a visible focus ring through every button, row and switch (`Enter` presses it); and an
 optional Vim mode adds Vimium-style [hint mode](docs/features.md#vim-mode) to click anything without the mouse.
 
-> **Renamed to GPUTube (Unreleased)** from *UnbloatedTube*, itself renamed from
+> **Renamed to GPUTube (0.49.0)** from *UnbloatedTube*, itself renamed from
 > *unbloated-youtube* in 0.34.0. The command is `gputube`; `ubt`, `unbloatedtube` and
 > `unbloated-youtube` still work. Settings, history, downloads and caches move to the new folders
 > by themselves on first start. Arch: the package becomes `gputube-bin`, with `unbloatedtube-bin`

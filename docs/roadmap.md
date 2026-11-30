@@ -154,7 +154,7 @@ Everything else below is unranked: ideas and open details, none of them urgent.
   `repository`, so it is ready to publish (`cargo publish --dry-run` not tried yet). It
   needs the same system libraries and runtime tools (`mpv`, `yt-dlp`, `deno`) as a source build,
   so the README must say so.
-- **Renamed the product to GPUTube (Unreleased).** Done: the repository is `antlis/gputube`
+- **Renamed the product to GPUTube (0.49.0).** Done: the repository is `antlis/gputube`
   (GitHub redirects old links), the product and binary are `GPUTube` / `gputube`, and the Cargo
   package, desktop file, icon, docs, release asset names, Nix flake input/pin and CI publish
   scripts use the new name. Tagline: *A native YouTube experience, without the bloat.*
@@ -172,7 +172,7 @@ Everything else below is unranked: ideas and open details, none of them urgent.
     (e.g. with `cargo-deb` and `cargo-generate-rpm`) and attached to GitHub releases
   - an AppImage with the binary and `mpv`, `yt-dlp` and `deno` bundled: done — it carries libmpv,
     yt-dlp and deno, and keeps its yt-dlp copy current; the Vulkan driver and glibc stay the host's
-  - a Windows installer with mpv, yt-dlp, ffmpeg and deno: done (Unreleased) — Inno Setup stage in
+  - a Windows installer with mpv, yt-dlp, ffmpeg and deno: done (0.49.0) — Inno Setup stage in
     `packaging/windows/`; the portable zip carries the same files
   - a Flatpak; `mpv` is easy to include, but the X11 embedding, `yt-dlp` updates and reading
     the browser's cookies from inside the sandbox need care
@@ -206,7 +206,7 @@ Everything else below is unranked: ideas and open details, none of them urgent.
     AppImage a user's own yt-dlp and deno win. mpv gets its own IPC socket, so it doesn't talk to
     another running mpv. It doesn't pass `--no-config` or `--config-dir`, so the user's mpv config
     applies; isolating that is a choice to make on purpose.
-- **Tool checks — done (Unreleased).** Startup looks in the private runtime folder and `PATH`, and
+- **Tool checks — done (0.49.0).** Startup looks in the private runtime folder and `PATH`, and
   shows a left-column banner when yt-dlp, mpv (on Windows) or deno is missing; deno is optional.
 - **Overlays over the video.** The video is a separate native window drawn above everything the app
   draws, so menus and tooltips that reach into it are hidden. Handled so far: the channel menu is

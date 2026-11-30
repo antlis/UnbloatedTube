@@ -4,7 +4,7 @@ All notable changes to GPUTube. Newest first.
 Versions follow [Semantic Versioning](https://semver.org): while below 1.0, a minor bump (0.2.0)
 may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
 
-## Unreleased
+## 0.49.0 - 2026-11-30
 
 ### Added
 - A startup check shows a banner when `yt-dlp` (or `mpv` on Windows) is missing, with an install
