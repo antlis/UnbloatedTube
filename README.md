@@ -71,15 +71,17 @@ The full list is in [docs/features.md](docs/features.md).
 |---|---|
 | **AppImage** | one file from the [Releases](https://github.com/antlis/UnbloatedTube/releases): `chmod +x` and run |
 | **Prebuilt archive** | Linux x86_64 from the Releases (glibc 2.35 or newer) |
-| **Windows zip** | x86_64 from the Releases; install `mpv` and `yt-dlp` on `PATH` first |
+| **Windows installer** | x86_64 setup from the Releases: one file, with mpv, yt-dlp, ffmpeg and deno inside |
+| **Windows zip** | the same files without an installer |
 | **Arch (AUR)** | `unbloatedtube-bin` |
 | **Nix / NixOS** | `nix run github:antlis/UnbloatedTube` (a flake; a binary cache avoids the long build) |
 | **From source** | `cargo build --release` (needs the libraries listed in the install guide) |
 
 It needs `mpv` and `yt-dlp` at run time (Linux also `libmpv`; `deno` for YouTube's JavaScript
-challenges), except where a package brings them (Nix does). On Windows the video opens in mpv's own
-window; media keys and single-instance command forwarding are not there yet. Details and the
-Wayland notes are in [docs/install.md](docs/install.md).
+challenges), except where a package brings them: the Windows installer and AppImage carry
+everything. On Windows the video opens in mpv's own window; media keys and single-instance command
+forwarding are not there yet. Details and the Wayland notes are in
+[docs/install.md](docs/install.md).
 
 ## Getting started
 

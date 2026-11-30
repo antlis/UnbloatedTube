@@ -20,7 +20,7 @@ use std::time::{Duration, Instant};
 use crate::backend::store::{ChannelFlags, ChannelGroup, Config, History, Seen, Settings};
 use crate::backend::yt::{Comment, Group, Video, fmt_count, fmt_duration};
 use crate::backend::storyboard::{self, Storyboard};
-use crate::backend::{account, cast, cli, dearrow, http, links, player, prefetch, proxy, store, thumbs, yt};
+use crate::backend::{account, cast, cli, dearrow, http, links, player, prefetch, proxy, store, thumbs, tools, yt};
 use crate::platform::{self, mpris};
 use crate::ui::{icons, textsel};
 use crate::ui::*;
@@ -203,6 +203,8 @@ pub(crate) struct Unbloated {
     pub(crate) votes: Option<(String, Option<(u64, u64)>)>,
     /// Settings → Network → Test connection's result.
     pub(crate) net_test: Option<String>,
+    /// Missing runtime programs found at startup, as lines for the banner under the header.
+    pub(crate) tools_missing: Vec<String>,
     /// DeArrow's answer per video id; None while asked (or after a failure, not asked again).
     pub(crate) dearrow: HashMap<String, Option<dearrow::Branding>>,
     /// The player menu's quality list is open.
@@ -445,6 +447,7 @@ impl Unbloated {
             quality: None,
             votes: None,
             net_test: None,
+            tools_missing: Vec::new(),
             dearrow: HashMap::new(),
             quality_menu: false,
             sleep: None,
@@ -538,6 +541,16 @@ impl Unbloated {
             ticks: 0,
             _poll: poll,
         };
+        let check = blocking::unblock(tools::missing);
+        cx.spawn(async move |this, cx| {
+            let missing = check.await;
+            this.update(cx, |this, cx| {
+                this.tools_missing = missing;
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
         app.load_tab(cx);
         if app.settings.subscriptions && app.cfg.has_auth() && !matches!(app.feed, Load::Loading(_)) {
             app.fetch(cx, "feed", |s| &mut s.feed, Some("feed".into()), |cfg, on| yt::feed(cfg, on));

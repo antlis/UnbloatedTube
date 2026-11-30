@@ -4,6 +4,15 @@ All notable changes to unbloated-youtube. Newest first.
 Versions follow [Semantic Versioning](https://semver.org): while below 1.0, a minor bump (0.2.0)
 may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
 
+## Unreleased
+
+### Added
+- A startup check shows a banner when `yt-dlp` (or `mpv` on Windows) is missing, with an install
+  hint. A missing `deno` is called out as optional.
+- Windows releases now include a single `unbloatedtube-X.Y.Z-setup-x86_64.exe` installer with mpv,
+  yt-dlp, ffmpeg and deno inside. The portable zip carries the same runtime. The app finds these
+  private copies first and keeps its yt-dlp copy current in the user's data folder.
+
 ## 0.48.1 - 2026-11-29
 
 ### Fixed

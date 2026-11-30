@@ -178,6 +178,19 @@ impl Render for Unbloated {
         } else {
             div().h(px(2.)).into_any_element()
         };
+        let tool_warning = (!self.tools_missing.is_empty()).then(|| {
+            div()
+                .id("tool-warning")
+                .flex_none()
+                .px_3()
+                .py_2()
+                .border_b_1()
+                .border_color(themed(BORDER))
+                .bg(themed(HOVER))
+                .text_sm()
+                .text_color(themed(TEXT))
+                .children(self.tools_missing.iter().map(|line| div().child(line.clone())))
+        });
         let left = div()
             .flex()
             .flex_col()
@@ -185,6 +198,7 @@ impl Render for Unbloated {
             .when(!self.right_collapsed, |d| d.w(relative(self.settings.split)).flex_none())
             .min_w_0()
             .child(header)
+            .children(tool_warning)
             .child(header_bar)
             .child(div().flex().flex_col().flex_1().min_h_0().child(self.render_list(window, cx)))
 ;

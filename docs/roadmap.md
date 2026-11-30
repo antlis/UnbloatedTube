@@ -154,11 +154,29 @@ Everything else below is unranked: ideas and open details, none of them urgent.
   `repository`, so it is ready to publish (`cargo publish --dry-run` not tried yet). It
   needs the same system libraries and runtime tools (`mpv`, `yt-dlp`, `deno`) as a source build,
   so the README must say so.
-- **More packaging** (ideas, none started; the `.deb` and `.rpm` can be built from the release binary):
+- **Rename the product to GPUTube (idea, not decided).** `UnbloatedTube` says what it avoids, not
+  what it is. `GPUTube` is short and product-like; `GPUI Tube` names the framework but would be
+  wrong if a web/GPUUI port ever lands. Tagline: *A native YouTube experience, without the bloat.*
+  Shortlist also has `TubeGP` and `GPiTube`; a growing Rust/GPUI client called *Stream Tube* makes
+  a distinctive name more useful. Pick one release boundary and do the whole move at once:
+  `antlis/UnbloatedTube` → `antlis/gputube` (GitHub redirects old links), product and binary name
+  (`UnbloatedTube.exe` → `GPUTube.exe`, `unbloatedtube` → `gputube`), Cargo package, desktop file,
+  icon, docs, release asset names, Nix flake input/pin and the CI publish scripts.
+  - **Arch package must be renamed too.** AUR packages can't be renamed in place: create
+    `gputube-bin`, then turn `unbloatedtube-bin` into a transitional package that depends on it,
+    as was done for `unbloated-youtube-bin` → `unbloatedtube-bin` in 0.34.0. Update
+    `packaging/aur/PKGBUILD` (`pkgname`, `_name`, `url`, `source`, `provides`/`conflicts`),
+    `publish.sh` (AUR URL and asset name), `packaging/aur/transitional/`, `transitional.sh`, the
+    workflow's AUR job and the install docs. Keep `/usr/bin/ubt` as a link, then ask the AUR to
+    merge the old package into the new one so votes and comments move.
+- **More packaging** (the plain Linux archive, AppImage, Windows zip and installer come from the
+  release build; the rest are ideas):
   - `.deb` and `.rpm` packages declaring `mpv`, `yt-dlp` and `deno` as dependencies, built in CI
     (e.g. with `cargo-deb` and `cargo-generate-rpm`) and attached to GitHub releases
-  - an AppImage with the binary and `mpv`, `yt-dlp` and `deno` bundled; the Vulkan driver stays
-    the host's, and a bundled `yt-dlp` goes stale quickly
+  - an AppImage with the binary and `mpv`, `yt-dlp` and `deno` bundled: done — it carries libmpv,
+    yt-dlp and deno, and keeps its yt-dlp copy current; the Vulkan driver and glibc stay the host's
+  - a Windows installer with mpv, yt-dlp, ffmpeg and deno: done (Unreleased) — Inno Setup stage in
+    `packaging/windows/`; the portable zip carries the same files
   - a Flatpak; `mpv` is easy to include, but the X11 embedding, `yt-dlp` updates and reading
     the browser's cookies from inside the sandbox need care
 - **Casting: what's left.** The button, the config targets and tg-mpv-bot's remote play API
@@ -172,29 +190,27 @@ Everything else below is unranked: ideas and open details, none of them urgent.
   - *Cast and resume positions*: a cast doesn't save a resume position in the app (the video starts
     again from the beginning when played here); only the bot's own history (`/history` in Telegram)
     has it as well.
-- **Bundling mpv, yt-dlp and deno** (ideas; the AppImage bundles yt-dlp and deno and updates yt-dlp
-  itself, mpv is the open part). They are separate programs the app
-  starts by name through `PATH`, so bundling means looking in a folder of the app's own first.
-  - yt-dlp and deno publish standalone Linux binaries (deno is large, probably ~100 MB; unchecked).
-    yt-dlp breaks every few weeks, so a bundled copy needs a self-update step (done in the
-    AppImage: `backend/ytdlp_update.rs`).
-  - mpv has no official Linux binary; a self-contained build means FFmpeg and the graphics and
-    audio libraries, hardware decoding from a bundle is fragile, and mpv is GPL, so shipping it
-    in the archive means providing its source and license.
-  - Options, easiest first: download yt-dlp and deno on first run into the data folder (keeps the
-    archive small; mpv stays a system dependency); a "full" archive with yt-dlp and deno inside;
-    an AppImage with all three; a Flatpak (solves mpv properly, but see the X11 and cookie notes
-    above). Nix and the AUR already solve it through dependencies.
-  - Conflicts with a copy the user already has: a private folder (e.g. the data folder or
-    `/usr/lib/unbloatedtube/`, never `/usr/bin`) doesn't clash with the system install, and
-    the app only changes `PATH` for the programs it starts. Rule: use the user's own yt-dlp, deno
-    and mpv when found, and the bundled or downloaded ones only as a fallback. The app starts mpv
-    with its own IPC socket, so it doesn't talk to another running mpv. It doesn't pass
-    `--no-config` or `--config-dir`, so the user's `~/.config/mpv` applies to any mpv it starts;
-    isolating that is a choice to make on purpose.
-- **Tool checks.** On startup, check that `mpv`, `yt-dlp` and `deno` are found and say which one
-  is missing; downloading `yt-dlp` and `deno` into the app's data directory on first run is
-  another option.
+- **Bundling mpv, yt-dlp and deno — done for Windows and the AppImage; open for the plain Linux
+  archive.** They are separate programs the app starts by name, so `backend/tools.rs` looks in a
+  private folder beside the app before `PATH` on Windows; on Linux AppRun puts the AppImage's
+  fallbacks on `PATH` and Nix/AUR declare the tools as dependencies.
+  - Windows: the installer and zip carry mpv, ffmpeg, yt-dlp and deno in `runtime\`. yt-dlp is
+    copied to `%APPDATA%\unbloatedtube\bin\` on first run and updates itself there, so a release
+    never needs writing into Program Files. Licenses and source links are in `licenses\NOTICE.md`.
+  - AppImage: bundles libmpv (with its ffmpeg libraries), yt-dlp and deno; `ytdlp_update.rs` keeps
+    its yt-dlp copy current unless the user has their own on `PATH`. A full mpv executable is not
+    needed there because the player runs inside the app.
+  - Plain Linux archive: mpv has no official Linux binary; a self-contained build means FFmpeg and
+    the graphics and audio libraries, hardware decoding from a bundle is fragile, and mpv is GPL,
+    so shipping it means providing its source and license. The archive still declares those tools
+    as external dependencies.
+  - Conflicts: the private folder never goes into a system `/usr/bin` or Windows directory, and the
+    app only changes `PATH` for the programs it starts. On Windows our copies come first; in the
+    AppImage a user's own yt-dlp and deno win. mpv gets its own IPC socket, so it doesn't talk to
+    another running mpv. It doesn't pass `--no-config` or `--config-dir`, so the user's mpv config
+    applies; isolating that is a choice to make on purpose.
+- **Tool checks — done (Unreleased).** Startup looks in the private runtime folder and `PATH`, and
+  shows a left-column banner when yt-dlp, mpv (on Windows) or deno is missing; deno is optional.
 - **Overlays over the video.** The video is a separate native window drawn above everything the app
   draws, so menus and tooltips that reach into it are hidden. Handled so far: the channel menu is
   kept inside the left column, and the save-to-playlist overlay and the shortcuts sheet hide the

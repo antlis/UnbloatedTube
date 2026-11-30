@@ -26,6 +26,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, SystemTime};
 
 use crate::backend::store::{self, Config};
+use crate::backend::tools;
 use crate::backend::yt;
 use crate::platform::{self, ipc};
 
@@ -95,7 +96,7 @@ pub fn environment() -> Vec<(&'static str, String)> {
 /// calls yt-dlp directly.
 pub fn ytdlp() -> Command {
     #[cfg(windows)]
-    let mut cmd = Command::new("yt-dlp");
+    let mut cmd = tools::ytdlp();
     #[cfg(unix)]
     let mut cmd = match platform::process::own_exe() {
         Some(exe) => {
@@ -103,7 +104,7 @@ pub fn ytdlp() -> Command {
             cmd.envs(environment());
             cmd
         }
-        None => Command::new("yt-dlp"),
+        None => tools::ytdlp(),
     };
     // Settings → Network: through the app's proxy.
     if let Some(proxy) = crate::backend::proxy::url() {
@@ -300,7 +301,7 @@ fn run(args: &[String], out: &File, err: &File) -> i32 {
     helper_run(args, out, err, true).unwrap_or_else(|| {
         let (Ok(out), Ok(err)) = (out.try_clone(), err.try_clone()) else { return 127 };
         // 127: there is no yt-dlp to run.
-        Command::new("yt-dlp").args(args).stdin(Stdio::null()).stdout(out).stderr(err).status().map_or(127, |status| status.code().unwrap_or(1))
+        tools::ytdlp().args(args).stdin(Stdio::null()).stdout(out).stderr(err).status().map_or(127, |status| status.code().unwrap_or(1))
     })
 }
 
@@ -407,7 +408,7 @@ pub fn run_shim() -> ! {
             // The ping a fresh run would have sent; nobody waits for it (nor for its output).
             if let Ok(null) = File::options().write(true).open("/dev/null") {
                 if helper_run(&args, &null, &null, false).is_none() {
-                    let mut cmd = Command::new("yt-dlp");
+                    let mut cmd = tools::ytdlp();
                     cmd.args(&args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
                     platform::process::own_group(&mut cmd);
                     let _ = cmd.spawn();
@@ -464,7 +465,7 @@ pub fn run_shim() -> ! {
 #[cfg(windows)]
 pub fn run_shim() -> ! {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let code = Command::new("yt-dlp")
+    let code = tools::ytdlp()
         .args(args)
         .status()
         .map_or(127, |status| status.code().unwrap_or(1));

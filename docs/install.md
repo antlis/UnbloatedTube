@@ -3,9 +3,11 @@
 Ways to get the app, what each one needs, and where it keeps its files.
 
 Built for Linux, on X11 and on Wayland (see *Wayland* below), and for Windows x86_64 (see *Windows*
-below); macOS is not supported (see [TODO](roadmap.md)). Needs `mpv` and `yt-dlp` (recent: YouTube
-breaks old versions quickly); Linux also needs `libmpv`, and `deno` is used for YouTube's JavaScript
-challenges where a package does not bring it.
+below); macOS is not supported (see [TODO](roadmap.md)). The Windows installer and the AppImage
+carry everything they need; the plain Linux archive expects `mpv`, `yt-dlp` and `deno` on `PATH`
+(recent yt-dlp matters: YouTube breaks old versions quickly). `deno` is yt-dlp's JavaScript runtime.
+At startup the app checks for these programs and shows a banner if one is missing (`deno` is
+optional).
 
 ## Wayland
 
@@ -46,12 +48,18 @@ Check the download with the `.sha256` file next to it (`sha256sum -c`).
 
 ## Windows
 
-Releases have `unbloatedtube-X.Y.Z-x86_64-windows.zip` (with a `.sha256`). Unpack it and run
-`unbloatedtube.exe`. Install `mpv` and `yt-dlp` first and make sure both are on `PATH`: mpv opens
-its own window for the video, so there is no embedded surface, in-process player or `libmpv` to
-install. This MVP has no media keys, no single-instance command forwarding and no Unix yt-dlp
-prefetch helper; browser sign-in reads cookies through yt-dlp as on Linux. The zip is not signed,
-so Windows may warn about an unknown publisher.
+Releases have `unbloatedtube-X.Y.Z-setup-x86_64.exe` (with a `.sha256`): one installer that puts the
+app and a private `runtime\` folder in `C:\Program Files\UnbloatedTube`. That folder holds mpv,
+yt-dlp, ffmpeg and deno, so nothing else has to be installed or put on `PATH`. On first run the app
+copies yt-dlp to `%APPDATA%\unbloatedtube\bin\` and updates that copy itself (at most once a day),
+so it stays current without writing into Program Files. Uninstalling leaves that copy alone.
+
+A portable `unbloatedtube-X.Y.Z-x86_64-windows.zip` is published too: unpack it and run
+`unbloatedtube.exe`; it carries the same runtime. mpv opens its own window for the video, so there
+is no embedded surface, in-process player or `libmpv` on Windows. This MVP has no media keys, no
+single-instance command forwarding and no Unix yt-dlp prefetch helper; browser sign-in reads
+cookies through yt-dlp as on Linux. Neither artifact is signed, so Windows may warn about an
+unknown publisher. Check downloads with the `.sha256` files.
 
 ## AppImage
 

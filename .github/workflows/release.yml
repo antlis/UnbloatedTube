@@ -149,7 +149,7 @@ jobs:
         run: echo "::notice::AUR_SSH_KEY is not set, so nothing was published to the AUR"
 
   windows-x86_64:
-    # Windows MVP: mpv runs in its own window; the archive carries only the app (no libmpv/yt-dlp).
+    # Windows: mpv runs in its own window. Both artifacts carry mpv, yt-dlp, ffmpeg and deno.
     needs: linux-x86_64
     runs-on: windows-latest
     outputs:
@@ -173,25 +173,27 @@ jobs:
       - name: Build
         run: cargo build --release --locked --target x86_64-pc-windows-msvc
 
-      - name: Package
+      - name: Packaging tools
+        shell: bash
+        run: choco install 7zip innosetup -y --no-progress
+
+      - name: Stage dependencies and build both artifacts
         id: pkg
         shell: bash
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          name="unbloatedtube-${version}-x86_64-windows"
-          mkdir "$name"
-          cp target/x86_64-pc-windows-msvc/release/unbloatedtube.exe "$name/"
-          cp LICENSE README.md CHANGELOG.md "$name/"
-          powershell.exe -NoProfile -Command "Compress-Archive -Path '$name' -DestinationPath '$name.zip'"
-          sha256sum "$name.zip" > "$name.zip.sha256"
-          echo "archive=$name.zip" >> "$GITHUB_OUTPUT"
+          packaging/windows/stage.sh "$version" target/x86_64-pc-windows-msvc/release/unbloatedtube.exe
+          echo "archive=unbloatedtube-${version}-x86_64-windows.zip" >> "$GITHUB_OUTPUT"
+          echo "setup=unbloatedtube-${version}-setup-x86_64.exe" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.pkg.outputs.archive }}
+          name: windows-x86_64
           path: |
             ${{ steps.pkg.outputs.archive }}
             ${{ steps.pkg.outputs.archive }}.sha256
+            ${{ steps.pkg.outputs.setup }}
+            ${{ steps.pkg.outputs.setup }}.sha256
 
       - name: Attach to the release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -199,7 +201,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ARCHIVE: ${{ steps.pkg.outputs.archive }}
-        run: gh release upload "$GITHUB_REF_NAME" "$ARCHIVE" "$ARCHIVE.sha256"
+          SETUP: ${{ steps.pkg.outputs.setup }}
+        run: gh release upload "$GITHUB_REF_NAME" "$ARCHIVE" "$ARCHIVE.sha256" "$SETUP" "$SETUP.sha256"
 
   nix-cache:
     # Builds the Nix package once and pushes it, with its compiled dependencies, to a Cachix cache,

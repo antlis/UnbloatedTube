@@ -1,11 +1,12 @@
 //! A single long-lived mpv (a process, or libmpv inside this one), controlled over its JSON IPC socket.
 
 use crate::backend::store::{Config, Settings};
+use crate::backend::tools;
 use crate::platform::{Host, Inline, ipc, paths, process};
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -59,7 +60,8 @@ pub fn menu_position(action: &str) -> Option<(f64, f64)> {
 }
 
 /// mpv is pointed at this program as its yt-dlp on Unix, where the helper and prefetched answers
-/// live. Windows runs yt-dlp itself: no socket passing, no shim.
+/// live. Windows runs yt-dlp itself: no socket passing, no shim. `tools::mpv()` puts our yt-dlp
+/// first on the child's `PATH`, so no script option is needed there.
 fn ytdl_hook_arg() -> Option<String> {
     #[cfg(windows)]
     {
@@ -172,7 +174,7 @@ impl Player {
                     Err(e) => eprintln!("unbloatedtube: {e}; starting the mpv program instead"),
                 }
             }
-            let mut cmd = Command::new("mpv");
+            let mut cmd = tools::mpv();
             // mpv's yt-dlp inherits this; see `crate::backend::yt` for why it matters.
             cmd.env("PYCRYPTODOME_DISABLE_GMP", "1")
                 .arg(format!("--input-ipc-server={}", self.socket.display()))
@@ -501,7 +503,7 @@ fn window_options(_cfg: &Config, s: &Settings, own_window: bool, corner: bool) -
 /// Play in separate window): mpv's own controls and keys, the same quality, login, SponsorBlock
 /// and extra options, and this program as its yt-dlp. Like the main player it ends with the app.
 pub fn play_separate(cfg: &Config, s: &Settings, url: &str, start: f64) -> Result<(), String> {
-    let mut cmd = Command::new("mpv");
+    let mut cmd = tools::mpv();
     cmd.env("PYCRYPTODOME_DISABLE_GMP", "1")
         .args(ytdl_hook_arg())
         .envs(crate::backend::prefetch::environment())

@@ -3,9 +3,10 @@
 
 use crate::backend::account::Account;
 use crate::backend::store::Config;
+use crate::backend::tools;
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Read};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::Arc;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -969,7 +970,7 @@ pub fn fmt_duration(secs: f64) -> String {
 /// Download a video into `dir`, reporting progress (0–100) as yt-dlp prints it.
 /// Returns the final file path.
 pub fn download(_cfg: &Config, url: &str, format: &str, dir: &std::path::Path, mut progress: impl FnMut(f32)) -> Result<String, String> {
-    let mut child = Command::new("yt-dlp")
+    let mut child = tools::ytdlp()
         .env("PYCRYPTODOME_DISABLE_GMP", "1")
         // --print implies --quiet, which would hide progress; --progress brings it back.
         .args(["--no-update", "--no-warnings", "--newline", "--progress", "--no-playlist", "-f", format])
