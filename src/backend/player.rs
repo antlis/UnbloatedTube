@@ -145,8 +145,8 @@ impl Player {
         }
     }
 
-    /// `wid`: X11 window to render into; None opens mpv's own window, unless `host` (Wayland) runs
-    /// mpv in this process, drawing into the app's window. `options` come from
+    /// `wid`: child window to render into (X11 Window or Windows HWND); None opens mpv's own window,
+    /// unless `host` (Wayland) runs mpv in this process, drawing into the app's window. `options` come from
     /// `options()`; if they differ from the running mpv's, mpv is restarted to apply them.
     pub fn play(
         &mut self,
@@ -168,21 +168,26 @@ impl Player {
                 return self.play_in_process(host, options, url, start, speed, paused);
             }
             // X11: mpv in this process through libmpv; without it, the mpv program below.
-            if let Some(wid) = wid {
-                match self.play_inline(wid, options, url, start, speed, paused) {
-                    Ok(()) => return Ok(()),
-                    Err(e) => eprintln!("gputube: {e}; starting the mpv program instead"),
+            // Windows embeds through --wid on the external mpv, so no libmpv load is tried.
+            if !cfg!(windows) {
+                if let Some(wid) = wid {
+                    match self.play_inline(wid, options, url, start, speed, paused) {
+                        Ok(()) => return Ok(()),
+                        Err(e) => eprintln!("gputube: {e}; starting the mpv program instead"),
+                    }
                 }
             }
+            // X11 needs EGL picked directly: mpv's auto-probing of GPU contexts segfaults with the
+            // nixos-unstable mpv on some drivers (Intel/Mesa 25.2). Windows lets mpv pick its D3D
+            // context for the child HWND; x11egl there would break the embed.
+            let gpu_context = if cfg!(windows) { None } else { wid.map(|_| "--gpu-context=x11egl") };
             let mut cmd = tools::mpv();
             // mpv's yt-dlp inherits this; see `crate::backend::yt` for why it matters.
             cmd.env("PYCRYPTODOME_DISABLE_GMP", "1")
                 .arg(format!("--input-ipc-server={}", self.socket.display()))
                 .args(["--idle=yes", "--force-window=yes", "--keep-open=yes", "--title=gputube"])
-                // Embedded in our X11 window: pick X11 EGL directly. mpv's auto-probing of GPU
-                // contexts segfaults with the nixos-unstable mpv on some drivers (Intel/Mesa 25.2).
                 // Before `options`, so a --gpu-context in the user's extra options still wins.
-                .args(wid.map(|_| "--gpu-context=x11egl"))
+                .args(gpu_context)
                 // mpv's yt-dlp is this program, which answers from what was resolved ahead of time.
                 .args(ytdl_hook_arg())
                 .envs(crate::backend::prefetch::environment())

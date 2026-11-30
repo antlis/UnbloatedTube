@@ -80,7 +80,7 @@ The full list is in [docs/features.md](docs/features.md).
 
 It needs `mpv` and `yt-dlp` at run time (Linux also `libmpv`; `deno` for YouTube's JavaScript
 challenges), except where a package brings them: the Windows installer and AppImage carry
-everything. On Windows the video opens in mpv's own window; media keys and single-instance command
+everything. On Windows the video plays inside GPUTube; media keys and single-instance command
 forwarding are not there yet. Details and the Wayland notes are in
 [docs/install.md](docs/install.md).
 

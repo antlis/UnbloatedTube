@@ -1,5 +1,5 @@
-//! Types the player mentions on every platform, but only Linux fills in. Windows runs mpv in its
-//! own process and window, so none of these ever starts.
+//! Types the player mentions on every platform. Only Linux in-process playback fills these in;
+//! Windows embeds an external mpv through a child HWND, and other platforms use its own window.
 
 pub struct Host;
 

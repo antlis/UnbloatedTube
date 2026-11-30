@@ -43,7 +43,9 @@ zbus = "5"
 
 # Named pipes (mpv's Windows IPC), file locks and private handles. Already in the lockfile via gpui.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_IO"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging"] }
+# The child HWND mpv renders into: GPUI already brings this in.
+raw-window-handle = "0.6"
 
 # Fast edit-compile loop: gpui's debuginfo makes every link slow, and optimized
 # deps (built once) keep `cargo run` snappy without needing --release.

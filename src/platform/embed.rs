@@ -1,6 +1,6 @@
 //! X11 child window inside gputube's own window that mpv renders into (`mpv --wid`).
 //! gpui doesn't expose its X11 window id, so we find it via the WM's _NET_CLIENT_LIST + _NET_WM_PID.
-//! On Windows mpv has its own window; the embed is a no-op there.
+//! On Windows mpv draws into a child HWND of gpui's window (`mpv --wid`).
 
 #[cfg(target_os = "linux")]
 use x11rb::connection::Connection;
@@ -10,6 +10,17 @@ use x11rb::protocol::xproto::{
 };
 #[cfg(target_os = "linux")]
 use x11rb::rust_connection::RustConnection;
+
+#[cfg(windows)]
+use windows_sys::Win32::{
+    Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+    System::LibraryLoader::GetModuleHandleW,
+    UI::WindowsAndMessaging::{
+        CreateWindowExW, DefWindowProcW, DestroyWindow, HWND_TOP, RegisterClassExW, SetWindowPos,
+        ShowWindow, WNDCLASSEXW, SW_HIDE, SW_SHOWNA, SWP_NOACTIVATE, SWP_NOZORDER,
+        WM_ERASEBKGND, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS,
+    },
+};
 
 #[cfg(target_os = "linux")]
 pub struct X11Video {
@@ -109,14 +120,143 @@ fn find_own_window(conn: &RustConnection, root: u32) -> Option<u32> {
     })
 }
 
+#[cfg(windows)]
+const VIDEO_CLASS: &[u16] = &[71, 80, 85, 84, 117, 98, 101, 86, 105, 100, 101, 111, 0]; // "GPUTubeVideo\0"
+#[cfg(windows)]
+static PARENT_HWND: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+#[cfg(windows)]
+static CLASS_OK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+
+#[cfg(windows)]
+unsafe extern "system" fn video_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if msg == WM_ERASEBKGND {
+        1
+    } else {
+        DefWindowProcW(hwnd, msg, wparam, lparam)
+    }
+}
+
+/// A Win32 child window over the player pane; mpv draws into it through `--wid`.
+#[cfg(windows)]
+pub struct Win32Video {
+    child: usize,
+    shown: bool,
+    wanted: bool,
+    placed: bool,
+    collapsed: bool,
+    rect: (i32, i32, u32, u32),
+}
+
+#[cfg(windows)]
+impl Win32Video {
+    fn new() -> Option<Self> {
+        let parent = *PARENT_HWND.get()?;
+        let ok = *CLASS_OK.get_or_init(|| unsafe {
+            let module = GetModuleHandleW(std::ptr::null());
+            if module.is_null() {
+                return false;
+            }
+            let mut class: WNDCLASSEXW = std::mem::zeroed();
+            class.cbSize = std::mem::size_of::<WNDCLASSEXW>() as u32;
+            class.lpfnWndProc = Some(video_proc);
+            class.hInstance = module;
+            class.lpszClassName = VIDEO_CLASS.as_ptr();
+            RegisterClassExW(&class) != 0
+        });
+        if !ok {
+            return None;
+        }
+        let child = unsafe {
+            CreateWindowExW(
+                0,
+                VIDEO_CLASS.as_ptr(),
+                std::ptr::null(),
+                WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN,
+                0,
+                0,
+                16,
+                9,
+                parent as HWND,
+                std::ptr::null_mut(),
+                GetModuleHandleW(std::ptr::null()),
+                std::ptr::null(),
+            )
+        };
+        if child.is_null() {
+            return None;
+        }
+        Some(Self { child: child as usize, shown: false, wanted: false, placed: false, collapsed: false, rect: (0, 0, 16, 9) })
+    }
+
+    fn hwnd(&self) -> HWND {
+        self.child as HWND
+    }
+
+    // shortcut: mpv's --wid takes a uint32_t HWND; Windows user handles fit today,
+    // upgrade to libmpv's render API if a handle ever needs all 64 bits.
+    fn id(&self) -> u32 {
+        self.child as u32
+    }
+
+    fn place(&mut self, x: i32, y: i32, w: u32, h: u32) {
+        let collapsed = w < 40 || h < 40;
+        if !collapsed && !self.placed {
+            self.placed = true;
+            self.apply();
+        }
+        if collapsed != self.collapsed {
+            self.collapsed = collapsed;
+            self.apply();
+        }
+        if self.rect == (x, y, w, h) || collapsed {
+            return;
+        }
+        self.rect = (x, y, w, h);
+        unsafe {
+            SetWindowPos(self.hwnd(), HWND_TOP, x, y, w as i32, h as i32, SWP_NOACTIVATE | SWP_NOZORDER);
+        }
+    }
+
+    fn set_visible(&mut self, visible: bool) {
+        self.wanted = visible;
+        self.apply();
+    }
+
+    fn apply(&mut self) {
+        let show = self.wanted && self.placed && !self.collapsed;
+        if self.shown == show {
+            return;
+        }
+        self.shown = show;
+        unsafe {
+            ShowWindow(self.hwnd(), if show { SW_SHOWNA } else { SW_HIDE });
+        }
+    }
+
+    fn origin(&self) -> (i32, i32) {
+        (self.rect.0, self.rect.1)
+    }
+}
+
+#[cfg(windows)]
+impl Drop for Win32Video {
+    fn drop(&mut self) {
+        unsafe {
+            DestroyWindow(self.hwnd());
+        }
+    }
+}
+
 /// Where the video goes: an X11 child window under Linux, a Wayland subsurface there when
-/// available, or mpv's own window on systems without an embed.
+/// available, a Win32 child window on Windows, or mpv's own window elsewhere.
 pub enum Embed {
     #[cfg(target_os = "linux")]
     X11(X11Video),
     #[cfg(target_os = "linux")]
     Wayland(crate::platform::embed_wayland::WaylandVideo),
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    Win32(Win32Video),
+    #[cfg(not(any(target_os = "linux", windows)))]
     OwnWindow,
 }
 
@@ -143,7 +283,17 @@ pub fn set_window(window: &gpui::Window) {
     }
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(windows)]
+pub fn set_window(window: &gpui::Window) {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    if let Ok(handle) = HasWindowHandle::window_handle(window) {
+        if let RawWindowHandle::Win32(h) = handle.as_raw() {
+            let _ = PARENT_HWND.set(h.hwnd.get() as usize);
+        }
+    }
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
 pub fn set_window(_: &gpui::Window) {}
 
 #[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
@@ -171,30 +321,38 @@ impl Embed {
             }
             video.map(Self::Wayland)
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(windows)]
+        {
+            return Win32Video::new().map(Self::Win32);
+        }
+        #[cfg(not(any(target_os = "linux", windows)))]
         Some(Self::OwnWindow)
     }
 
-    /// The X11 window for `mpv --wid`; None when mpv has its own window.
+    /// The window for `mpv --wid`; None when mpv has its own window.
     pub fn id(&self) -> Option<u32> {
         match self {
             #[cfg(target_os = "linux")]
             Self::X11(x) => Some(x.id()),
             #[cfg(target_os = "linux")]
             Self::Wayland(_) => None,
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(windows)]
+            Self::Win32(v) => Some(v.id()),
+            #[cfg(not(any(target_os = "linux", windows)))]
             Self::OwnWindow => None,
         }
     }
 
-    /// Where to start mpv in this process (Wayland); None when mpv draws into an X11 window.
+    /// Where to start mpv in this process (Wayland); None when mpv draws into a child window.
     pub fn host(&self) -> Option<std::sync::Arc<crate::platform::Host>> {
         match self {
             #[cfg(target_os = "linux")]
             Self::X11(_) => None,
             #[cfg(target_os = "linux")]
             Self::Wayland(v) => Some(v.host()),
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(windows)]
+            Self::Win32(_) => None,
+            #[cfg(not(any(target_os = "linux", windows)))]
             Self::OwnWindow => None,
         }
     }
@@ -206,7 +364,9 @@ impl Embed {
             Self::X11(v) => v.place(x, y, w, h),
             #[cfg(target_os = "linux")]
             Self::Wayland(v) => v.place(x, y, w, h, scale),
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(windows)]
+            Self::Win32(v) => v.place(x, y, w, h),
+            #[cfg(not(any(target_os = "linux", windows)))]
             Self::OwnWindow => {}
         }
     }
@@ -219,7 +379,9 @@ impl Embed {
             Self::X11(v) => ((x * scale).round() as i32 - v.origin().0, (y * scale).round() as i32 - v.origin().1),
             #[cfg(target_os = "linux")]
             Self::Wayland(v) => v.video_point(x, y, scale),
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(windows)]
+            Self::Win32(v) => ((x * scale).round() as i32 - v.origin().0, (y * scale).round() as i32 - v.origin().1),
+            #[cfg(not(any(target_os = "linux", windows)))]
             Self::OwnWindow => (0, 0),
         }
     }
@@ -230,7 +392,9 @@ impl Embed {
             Self::X11(v) => v.origin(),
             #[cfg(target_os = "linux")]
             Self::Wayland(v) => v.origin(),
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(windows)]
+            Self::Win32(v) => v.origin(),
+            #[cfg(not(any(target_os = "linux", windows)))]
             Self::OwnWindow => (0, 0),
         }
     }
@@ -241,7 +405,9 @@ impl Embed {
             Self::X11(v) => v.set_visible(visible),
             #[cfg(target_os = "linux")]
             Self::Wayland(v) => v.set_visible(visible),
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(windows)]
+            Self::Win32(v) => v.set_visible(visible),
+            #[cfg(not(any(target_os = "linux", windows)))]
             Self::OwnWindow => {}
         }
     }

@@ -4,6 +4,12 @@ All notable changes to GPUTube. Newest first.
 Versions follow [Semantic Versioning](https://semver.org): while below 1.0, a minor bump (0.2.0)
 may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
 
+## Unreleased
+
+### Added
+- On Windows, normal playback now renders inside GPUTube's window through a child HWND, as on
+  Linux/X11. “Play in separate window” and the fallback to mpv's own window are unchanged.
+
 ## 0.49.0 - 2026-11-30
 
 ### Added

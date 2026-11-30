@@ -56,11 +56,17 @@ copies yt-dlp to `%APPDATA%\gputube\bin\` and updates that copy itself (at most 
 so it stays current without writing into Program Files. Uninstalling leaves that copy alone.
 
 A portable `gputube-X.Y.Z-x86_64-windows.zip` is published too: unpack it and run
-`gputube.exe`; it carries the same runtime. mpv opens its own window for the video, so there
-is no embedded surface, in-process player or `libmpv` on Windows. This MVP has no media keys, no
-single-instance command forwarding and no Unix yt-dlp prefetch helper; browser sign-in reads
-cookies through yt-dlp as on Linux. Neither artifact is signed, so Windows may warn about an
-unknown publisher. Check downloads with the `.sha256` files.
+`gputube.exe`; it carries the same runtime. Normal playback draws into a child window of GPUTube's
+own window, like the X11 build; there is still no in-process player or `libmpv` on Windows. If that
+child window cannot be created, playback falls back to mpv's own window. “Play in separate window”
+always opens mpv's own window. This MVP has no media keys, no single-instance command forwarding
+and no Unix yt-dlp prefetch helper; browser sign-in reads cookies through yt-dlp as on Linux.
+Neither artifact is signed, so Windows may warn about an unknown publisher. Check downloads with
+the `.sha256` files.
+
+Quick check after an install: play a video, drag the splitters and resize the window; the picture
+should follow the player pane. Hover controls, the right-click menu, fullscreen, PiP, high-DPI
+changes and “Play in separate window” should all still work.
 
 ## AppImage
 

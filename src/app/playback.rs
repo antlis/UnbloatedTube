@@ -41,7 +41,7 @@ impl GpuTube {
             && self.casting.is_none()
             && !self.lower_full
             && !self.right_collapsed
-            // The connect screen is a GPUI overlay; the X11 child window would float above it.
+            // The connect screen is a GPUI overlay; a native child window would float above it.
             && !self.welcome_visible()
             // Audio only: keep showing the thumbnail.
             && !self.settings.audio_only
@@ -176,7 +176,7 @@ impl GpuTube {
         if self.embed.is_none() {
             self.embed = Embed::new().map(|e| Rc::new(RefCell::new(e)));
             if self.embed.is_none() {
-                eprintln!("gputube: can't embed video (not X11?), using a separate mpv window");
+                eprintln!("gputube: can't create a video child window, using mpv's own window");
             }
         }
         // Wayland: mpv runs in this process and draws into the app's own surface.

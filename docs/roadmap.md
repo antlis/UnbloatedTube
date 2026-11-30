@@ -35,8 +35,9 @@ ones marked *new* are described only here.
 11. **Browsing: hide watched videos in New uploads.**
 12. **Test Connect on more setups** (Chrome, Chromium, Edge, Flatpak, Snap).
 13. **Prebuilt packages**: `.deb` and `.rpm`, then crates.io, then Flatpak. See *More packaging*.
-14. **Cross-platform (Windows, macOS).** Big: Windows embedding is issue
-    [#79](https://github.com/antlis/gputube/issues/79), and `platform/embed.rs` is the main obstacle.
+14. **Cross-platform (Windows, macOS).** Big: Windows embedding is implemented in
+    [#79](https://github.com/antlis/gputube/issues/79) (pending a real-Windows smoke test), and a
+    macOS port is the remaining obstacle.
 
 Decided already, with the measurements behind each: keep deno as yt-dlp's JavaScript runtime
 (QuickJS adds about 6.5 s to every video start), keep yt-dlp and mpv instead of replacing them
@@ -70,11 +71,12 @@ Everything else below is unranked: ideas and open details, none of them urgent.
 - **Test the Connect flow on more setups.** Verified with Brave (keyring) and a failing
   Firefox profile; Chrome, Chromium, Edge and Flatpak/Snap profiles are untested.
 
-- **Cross-platform (Windows, macOS).** Windows has an MVP: it builds and plays, but mpv still opens
-  its own window (issue [#79](https://github.com/antlis/gputube/issues/79)), with named-pipe IPC and
-  direct yt-dlp; macOS is still not supported. All OS-specific code is in `src/platform/` (plus the
-  yt-dlp shim in `backend/prefetch.rs`, Unix by design). Still open:
-  - a whole macOS port (the Windows embed is #79)
+- **Cross-platform (Windows, macOS).** Windows has an MVP: it builds and plays with the video
+  embedded through a child HWND (issue [#79](https://github.com/antlis/gputube/issues/79), pending a
+  real-Windows smoke test), named-pipe IPC and direct yt-dlp; macOS is still not supported. All
+  OS-specific code is in `src/platform/` (plus the yt-dlp shim in `backend/prefetch.rs`, Unix by
+  design). Still open:
+  - a whole macOS port
   - Windows media keys, single-instance CLI forwarding and the Unix yt-dlp prefetch helper
   - the "mpv dies with the app" guarantee on Windows (`PR_SET_PDEATHSIG` is Linux only)
   - the cookie login on Windows: yt-dlp may not read newer Chromium's app-bound encryption

@@ -1,9 +1,8 @@
 //! The operating system's side of the app: the video surface mpv draws into, media keys, local
 //! sockets, process control, files only the user can read, opening links, the default browser.
 //!
-//! Linux has the full implementation (X11/Wayland embed, D-Bus media keys). Windows uses mpv's own
-//! window, named pipes for its IPC and no media-key bus; everything outside this module stays the
-//! same.
+//! Linux has X11/Wayland embedding and D-Bus media keys; Windows embeds mpv in a child HWND, uses
+//! named pipes for its IPC and has no media-key bus. Everything outside this module stays the same.
 
 pub(crate) mod desktop;
 pub(crate) mod embed;
