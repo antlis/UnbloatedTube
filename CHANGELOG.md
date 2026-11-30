@@ -21,6 +21,10 @@ may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
   `~/.config/unbloatedtube` (and the data and cache folders) to `…/gputube` on first start. The
   `unbloatedtube-bin` AUR package becomes transitional and depends on `gputube-bin`.
 
+### Fixed
+- The Windows staging script fetches mpv's `Copyright` file with the right case, so both the
+  installer and the portable zip build in CI.
+
 ## 0.48.1 - 2026-11-29
 
 ### Fixed
