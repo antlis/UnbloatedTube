@@ -1,6 +1,6 @@
 # Roadmap
 
-What is not done yet, most important first, then the details of each open item. Open work is tracked as [issues](https://github.com/antlis/gputube/issues); this file keeps the reasoning and measurements behind them. The version history is in [CHANGELOG.md](../CHANGELOG.md).
+What is not done yet, most important first, then the details of each open item. Open work is tracked on the [GPUTube roadmap board](https://github.com/users/antlis/projects/2) and as [issues](https://github.com/antlis/gputube/issues); this file keeps the reasoning and measurements behind them. The version history is in [CHANGELOG.md](../CHANGELOG.md).
 
 **Priorities**, most important first. Ranked by how much each one helps people who are put off by
 YouTube's own site (the criticism of its 2026 redesign: search, subscriptions, playlist tools,
