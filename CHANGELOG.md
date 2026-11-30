@@ -4,6 +4,16 @@ All notable changes to GPUTube. Newest first.
 Versions follow [Semantic Versioning](https://semver.org): while below 1.0, a minor bump (0.2.0)
 may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
 
+## 0.50.1 - 2026-11-30
+
+### Fixed
+- Windows playback now shows video in the app's player pane: the child HWND is visible before mpv
+  starts and is raised above the app's rendering surface instead of leaving a static thumbnail.
+- The hover bar loads over Windows playback again (mpv's own controls are no longer treated as the
+  only option just because the platform is Windows).
+- The extra row of minimize / maximize / close buttons is hidden on Windows, where the title bar
+  already has those controls; the matching Settings toggle is gone there too.
+
 ## 0.50.0 - 2026-11-30
 
 ### Added

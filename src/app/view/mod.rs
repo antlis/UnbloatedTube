@@ -205,7 +205,8 @@ impl Render for GpuTube {
 
         let player = div().flex().flex_col().min_h_0().child(self.render_player(cx));
         let right = div().relative().flex().flex_col().flex_1().min_w_0().bg(themed(PANEL));
-        let right = if self.settings.window_buttons {
+        // Windows already has a title bar; a second row of window buttons just duplicates it.
+        let right = if self.settings.window_buttons && !cfg!(windows) {
             let control = |id: &'static str, icon: &'static str, tooltip: &'static str, hover: u32, color: u32| {
                 div()
                     .id(id)

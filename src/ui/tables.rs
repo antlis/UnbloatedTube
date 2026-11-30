@@ -3,7 +3,7 @@ use crate::backend::store::Settings;
 /// Settings page toggles: label, hint, field.
 pub(crate) type Toggle = (&'static str, &'static str, fn(&mut Settings) -> &mut bool);
 
-pub(crate) const TOGGLES: [Toggle; 14] = [
+pub(crate) const TOGGLES: &[Toggle] = &[
     ("Subscriptions", "Your subscribed channels", |s| &mut s.subscriptions),
     ("Playlists", "Watch later, Liked and your playlists", |s| &mut s.playlists),
     ("History", "What you watched, here and on YouTube", |s| &mut s.history),
@@ -16,6 +16,7 @@ pub(crate) const TOGGLES: [Toggle; 14] = [
     ("Watch later tab", "Your Watch later list under the player (needs your login), loaded when you open it", |s| &mut s.watch_later_tab),
     ("Shorts", "Shorts tab on channels, and Shorts in feeds and search", |s| &mut s.shorts),
     ("Vim mode", "j/k move, Enter opens, h goes back, ⇧F shows click hints; ? lists all keys", |s| &mut s.vim),
+    #[cfg(not(windows))]
     ("Window buttons", "Minimize, maximize and close, top right", |s| &mut s.window_buttons),
     ("Light theme", "Light colors instead of dark", |s| &mut s.light_theme),
 ];

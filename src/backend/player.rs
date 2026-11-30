@@ -445,7 +445,8 @@ pub fn format_at(s: &Settings, pick: Option<u32>) -> String {
 /// `pip`: play in mpv's own small always-on-top window instead of embedded.
 pub fn options(cfg: &Config, s: &Settings, pip: bool) -> Vec<String> {
     // Without an embedded surface mpv always owns its window, so keep its own controls.
-    let pip = pip || cfg!(not(target_os = "linux"));
+    // Linux and Windows embed it in the app; only other platforms need mpv's window.
+    let pip = pip || cfg!(not(any(target_os = "linux", windows)));
     window_options(cfg, s, pip, pip)
 }
 

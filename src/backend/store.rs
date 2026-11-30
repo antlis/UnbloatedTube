@@ -345,7 +345,7 @@ impl Default for Settings {
             vim: false,
             notifications: true,
             notify_minutes: 15,
-            window_buttons: true,
+            window_buttons: !cfg!(windows),
             light_theme: false,
             subscribe_button: true,
             save_button: true,

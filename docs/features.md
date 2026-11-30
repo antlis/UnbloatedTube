@@ -183,7 +183,7 @@ Everything is a toggle or a field on the Settings page, which has its own search
 | SponsorBlock | **Skip sponsored segments**, choosing which: sponsor, self-promotion, like/subscribe reminders, intro, credits, preview, filler, non-music |
 | Video info | **Views**, **upload date**, **likes and dislikes** (playing video), **subscriber counts** (channels) |
 | Network | **Connection**: Direct, **Bypass slowdown** (three methods) or **Proxy** (Tor and ByeDPI presets, or any address), **Test connection** (see [below](network.md)) |
-| Other | Extra mpv options, download folder, words to hide videos by, upload notifications and their interval, Vim mode, window buttons, **light theme** |
+| Other | Extra mpv options, download folder, words to hide videos by, upload notifications and their interval, Vim mode, window buttons (Linux), **light theme** |
 
 At the very bottom of the page, a **GitHub** button opens the project's page and the installed version is shown next to it.
 

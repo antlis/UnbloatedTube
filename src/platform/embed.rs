@@ -17,7 +17,7 @@ use windows_sys::Win32::{
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
         CreateWindowExW, DefWindowProcW, DestroyWindow, HWND_TOP, RegisterClassExW, SetWindowPos,
-        ShowWindow, WNDCLASSEXW, SW_HIDE, SW_SHOWNA, SWP_NOACTIVATE, SWP_NOZORDER,
+        ShowWindow, WNDCLASSEXW, SW_HIDE, SW_SHOWNA, SWP_NOACTIVATE,
         WM_ERASEBKGND, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS,
     },
 };
@@ -142,7 +142,6 @@ pub struct Win32Video {
     child: usize,
     shown: bool,
     wanted: bool,
-    placed: bool,
     collapsed: bool,
     rect: (i32, i32, u32, u32),
 }
@@ -185,7 +184,7 @@ impl Win32Video {
         if child.is_null() {
             return None;
         }
-        Some(Self { child: child as usize, shown: false, wanted: false, placed: false, collapsed: false, rect: (0, 0, 16, 9) })
+        Some(Self { child: child as usize, shown: false, wanted: false, collapsed: false, rect: (0, 0, 16, 9) })
     }
 
     fn hwnd(&self) -> HWND {
@@ -200,10 +199,6 @@ impl Win32Video {
 
     fn place(&mut self, x: i32, y: i32, w: u32, h: u32) {
         let collapsed = w < 40 || h < 40;
-        if !collapsed && !self.placed {
-            self.placed = true;
-            self.apply();
-        }
         if collapsed != self.collapsed {
             self.collapsed = collapsed;
             self.apply();
@@ -213,7 +208,7 @@ impl Win32Video {
         }
         self.rect = (x, y, w, h);
         unsafe {
-            SetWindowPos(self.hwnd(), HWND_TOP, x, y, w as i32, h as i32, SWP_NOACTIVATE | SWP_NOZORDER);
+            SetWindowPos(self.hwnd(), HWND_TOP, x, y, w as i32, h as i32, SWP_NOACTIVATE);
         }
     }
 
@@ -223,7 +218,7 @@ impl Win32Video {
     }
 
     fn apply(&mut self) {
-        let show = self.wanted && self.placed && !self.collapsed;
+        let show = self.wanted && !self.collapsed;
         if self.shown == show {
             return;
         }
