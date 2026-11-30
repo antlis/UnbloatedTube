@@ -42,6 +42,212 @@ impl Video {
     }
 }
 
+/// YouTube's own search filters. yt-dlp's search has none, so these are sent as InnerTube
+/// `params` and the ones yt-dlp can see are also applied to its results.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct SearchFilter {
+    pub sort: Sort,
+    pub uploaded: Uploaded,
+    pub length: VideoLength,
+    pub kind: Content,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Sort {
+    #[default]
+    Relevance,
+    UploadDate,
+    ViewCount,
+    Rating,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Uploaded {
+    #[default]
+    Any,
+    Hour,
+    Today,
+    Week,
+    Month,
+    Year,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum VideoLength {
+    #[default]
+    Any,
+    Under4Min,
+    FourTo20Min,
+    Over20Min,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Content {
+    /// Videos only, Shorts left out (the default, as before these filters).
+    #[default]
+    Videos,
+    Any,
+    Shorts,
+}
+
+impl SearchFilter {
+    /// Base64 protobuf for InnerTube's `/search` `params` field.
+    pub(crate) fn params(self) -> String {
+        let mut out = Vec::new();
+        if self.sort != Sort::Relevance {
+            varint_field(&mut out, 1, self.sort.param());
+        }
+        let mut filters = Vec::new();
+        if self.uploaded != Uploaded::Any {
+            varint_field(&mut filters, 1, self.uploaded.param());
+        }
+        if let Some(kind) = self.kind.param() {
+            varint_field(&mut filters, 2, kind);
+        }
+        if self.length != VideoLength::Any {
+            varint_field(&mut filters, 3, self.length.param());
+        }
+        if !filters.is_empty() {
+            out.push(0x12);
+            out.push(filters.len() as u8);
+            out.extend(filters);
+        }
+        if out.is_empty() { String::new() } else { crate::backend::proxy::base64(&out) }
+    }
+
+    /// Filters yt-dlp can apply without knowing an upload date.
+    pub(crate) fn matches(self, video: &Video) -> bool {
+        let kind = match self.kind {
+            Content::Videos => !video.short,
+            Content::Any => true,
+            Content::Shorts => video.short,
+        };
+        let length = match (self.length, video.duration) {
+            (VideoLength::Any, _) => true,
+            (_, None) => false,
+            (VideoLength::Under4Min, Some(s)) => s < 4. * 60.,
+            (VideoLength::FourTo20Min, Some(s)) => ((4. * 60.)..=(20. * 60.)).contains(&s),
+            (VideoLength::Over20Min, Some(s)) => s > 20. * 60.,
+        };
+        kind && length
+    }
+}
+
+fn varint_field(out: &mut Vec<u8>, field: u8, value: u8) {
+    out.extend([field << 3, value]);
+}
+
+impl Sort {
+    fn param(self) -> u8 {
+        match self {
+            Self::Relevance => 0,
+            Self::UploadDate => 1,
+            Self::ViewCount => 2,
+            Self::Rating => 3,
+        }
+    }
+    pub(crate) fn next(self) -> Self {
+        match self {
+            Self::Relevance => Self::UploadDate,
+            Self::UploadDate => Self::ViewCount,
+            Self::ViewCount => Self::Rating,
+            Self::Rating => Self::Relevance,
+        }
+    }
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Relevance => "Relevance",
+            Self::UploadDate => "Upload date",
+            Self::ViewCount => "View count",
+            Self::Rating => "Rating",
+        }
+    }
+}
+
+impl Uploaded {
+    fn param(self) -> u8 {
+        match self {
+            Self::Any => 0,
+            Self::Hour => 1,
+            Self::Today => 2,
+            Self::Week => 3,
+            Self::Month => 4,
+            Self::Year => 5,
+        }
+    }
+    pub(crate) fn next(self) -> Self {
+        match self {
+            Self::Any => Self::Hour,
+            Self::Hour => Self::Today,
+            Self::Today => Self::Week,
+            Self::Week => Self::Month,
+            Self::Month => Self::Year,
+            Self::Year => Self::Any,
+        }
+    }
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Any => "Any time",
+            Self::Hour => "Last hour",
+            Self::Today => "Today",
+            Self::Week => "This week",
+            Self::Month => "This month",
+            Self::Year => "This year",
+        }
+    }
+}
+
+impl VideoLength {
+    fn param(self) -> u8 {
+        match self {
+            Self::Any => 0,
+            Self::Under4Min => 1,
+            Self::Over20Min => 2,
+            Self::FourTo20Min => 3,
+        }
+    }
+    pub(crate) fn next(self) -> Self {
+        match self {
+            Self::Any => Self::Under4Min,
+            Self::Under4Min => Self::FourTo20Min,
+            Self::FourTo20Min => Self::Over20Min,
+            Self::Over20Min => Self::Any,
+        }
+    }
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Any => "Any length",
+            Self::Under4Min => "Under 4 min",
+            Self::FourTo20Min => "4–20 min",
+            Self::Over20Min => "Over 20 min",
+        }
+    }
+}
+
+impl Content {
+    fn param(self) -> Option<u8> {
+        match self {
+            Self::Videos => Some(1),
+            Self::Any => None,
+            Self::Shorts => Some(9),
+        }
+    }
+    pub(crate) fn next(self) -> Self {
+        match self {
+            Self::Videos => Self::Any,
+            Self::Any => Self::Shorts,
+            Self::Shorts => Self::Videos,
+        }
+    }
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Videos => "Videos",
+            Self::Any => "Any",
+            Self::Shorts => "Shorts only",
+        }
+    }
+}
+
 /// A top-level comment on a video.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Comment {
@@ -879,13 +1085,27 @@ pub fn video(_cfg: &Config, id: &str) -> Result<Video, String> {
     found.ok_or_else(|| "video not found".to_string())
 }
 
-pub fn search(cfg: &Config, query: &str, on: &mut dyn FnMut(Video)) -> Result<(), String> {
+pub fn search(cfg: &Config, query: &str, filter: SearchFilter, on: &mut dyn FnMut(Video)) -> Result<(), String> {
+    let params = filter.params();
     // Signed in, results follow the account (as on the site); without a login they are anonymous.
-    let ask = |on: &mut dyn FnMut(Video)| match cfg.has_auth() {
-        true => crate::backend::account::with_shared(cfg, |a| a.search_videos(query, 50, on)),
-        false => Account::anonymous().search_videos(query, 50, on),
+    let ask = |out: &mut dyn FnMut(Video)| {
+        let mut keep = |v: Video| {
+            if filter.matches(&v) {
+                out(v);
+            }
+        };
+        match cfg.has_auth() {
+            true => crate::backend::account::with_shared(cfg, |a| a.search_videos(query, &params, 50, &mut keep)),
+            false => Account::anonymous().search_videos(query, &params, 50, &mut keep),
+        }
     };
-    fast_first("search", ask, on, |on| videos(cfg, &format!("ytsearch50:{query}"), 50, on))
+    fast_first("search", ask, on, |out| {
+        videos(cfg, &format!("ytsearch50:{query}"), 50, &mut |v: Video| {
+            if filter.matches(&v) {
+                out(v);
+            }
+        })
+    })
 }
 
 pub fn group_videos(cfg: &Config, url: &str, on: &mut dyn FnMut(Video)) -> Result<(), String> {
@@ -1001,5 +1221,47 @@ pub fn download(_cfg: &Config, url: &str, format: &str, dir: &std::path::Path, m
     match file {
         Some(f) if ok => Ok(f),
         _ => Err(short_error(&err)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn video(short: bool, duration: f64) -> Video {
+        Video {
+            id: "abcdefghijk".into(),
+            title: "test".into(),
+            channel: None,
+            channel_url: None,
+            duration: Some(duration),
+            short,
+            views: None,
+            watched: None,
+            live: false,
+        }
+    }
+
+    #[test]
+    fn the_default_params_still_ask_for_videos_only() {
+        assert_eq!(SearchFilter::default().params(), "EgIQAQ==");
+    }
+
+    #[test]
+    fn filters_and_sort_build_innertube_params() {
+        let filter = SearchFilter { sort: Sort::UploadDate, uploaded: Uploaded::Week, length: VideoLength::FourTo20Min, kind: Content::Videos };
+        assert_eq!(filter.params(), "CAESBggDEAEYAw==");
+        assert_eq!(SearchFilter { kind: Content::Shorts, ..Default::default() }.params(), "EgIQCQ==");
+        assert_eq!(SearchFilter { kind: Content::Any, ..Default::default() }.params(), "");
+    }
+
+    #[test]
+    fn yt_dlp_results_get_the_filters_too() {
+        let short = video(true, 30.);
+        assert!(!SearchFilter::default().matches(&short));
+        assert!(SearchFilter { kind: Content::Shorts, ..Default::default() }.matches(&short));
+        let five_min = video(false, 5. * 60.);
+        assert!(!SearchFilter { length: VideoLength::Under4Min, ..Default::default() }.matches(&five_min));
+        assert!(SearchFilter { length: VideoLength::FourTo20Min, ..Default::default() }.matches(&five_min));
     }
 }

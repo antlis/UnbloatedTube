@@ -10,6 +10,37 @@ mod widgets;
 
 pub(crate) use widgets::*;
 
+fn search_chip(
+    id: &'static str,
+    label: String,
+    hint: &'static str,
+    active: bool,
+    cycle: fn(&mut yt::SearchFilter),
+    reg: &HintReg,
+    cx: &mut Context<GpuTube>,
+) -> Stateful<gpui::Div> {
+    div()
+        .id(id)
+        .px_2()
+        .py_1()
+        .rounded_full()
+        .border_1()
+        .border_color(if active { themed(ACCENT) } else { themed(BORDER) })
+        .bg(if active { themed(ACCENT) } else { themed(HOVER) })
+        .text_xs()
+        .text_color(if active { themed(ON_ACCENT) } else { themed(MUTED) })
+        .cursor_pointer()
+        .tooltip(tip(hint))
+        .on_click_hinted(reg, cx, move |this, _, _, cx| {
+            cycle(&mut this.search_filter);
+            if !this.query.trim().is_empty() {
+                this.run_search(cx);
+            }
+            cx.notify();
+        })
+        .child(label)
+}
+
 impl Render for GpuTube {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if let (true, Some(video)) = (self.fullscreen, self.current.clone()) {
@@ -46,7 +77,7 @@ impl Render for GpuTube {
                 .child(svg().path(icons::path(icon)).size(px(16.)).text_color(themed(MUTED)))
         };
         let header = if self.searching {
-            // Search mode: ← back, a full-width field, ✕ to clear.
+            // Search mode: ← back, a full-width field, ✕ to clear, then the filter chips.
             let focused = self.search_focus.is_focused(window);
             let field = div()
                 .id("search")
@@ -73,30 +104,60 @@ impl Render for GpuTube {
                     cx.notify();
                 })
                 .on_key_down(cx.listener(Self::search_key));
+            fn cycle_sort(f: &mut yt::SearchFilter) {
+                f.sort = f.sort.next();
+            }
+            fn cycle_uploaded(f: &mut yt::SearchFilter) {
+                f.uploaded = f.uploaded.next();
+            }
+            fn cycle_length(f: &mut yt::SearchFilter) {
+                f.length = f.length.next();
+            }
+            fn cycle_content(f: &mut yt::SearchFilter) {
+                f.kind = f.kind.next();
+            }
             div()
                 .flex()
-                .items_center()
-                .px_2()
-                .py(px(5.))
+                .flex_col()
                 .border_b_1()
                 .border_color(themed(BORDER))
                 .child(
-                    header_icon("search-back", "arrow-left")
-                        .tooltip(tip("Back (Esc)"))
-                        .on_click_hinted(&self.hint_reg(), cx, |this, _, window, cx| this.close_search(window, cx)),
+                    div()
+                        .flex()
+                        .items_center()
+                        .px_2()
+                        .py(px(5.))
+                        .child(
+                            header_icon("search-back", "arrow-left")
+                                .tooltip(tip("Back (Esc)"))
+                                .on_click_hinted(&self.hint_reg(), cx, |this, _, window, cx| this.close_search(window, cx)),
+                        )
+                        .child(field)
+                        .when(!self.query.is_empty(), |d| {
+                            d.child(
+                                header_icon("search-clear", "close")
+                                    .tooltip(tip_left("Clear"))
+                                    .on_click_hinted(&self.hint_reg(), cx, |this, _, window, cx| {
+                                        this.query.clear();
+                                        window.focus(&this.search_focus);
+                                        cx.notify();
+                                    }),
+                            )
+                        }),
                 )
-                .child(field)
-                .when(!self.query.is_empty(), |d| {
-                    d.child(
-                        header_icon("search-clear", "close")
-                            .tooltip(tip_left("Clear"))
-                            .on_click_hinted(&self.hint_reg(), cx, |this, _, window, cx| {
-                                this.query.clear();
-                                window.focus(&this.search_focus);
-                                cx.notify();
-                            }),
-                    )
-                })
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap_2()
+                        .px_3()
+                        .pb(px(5.))
+                        .child(search_chip("search-sort", format!("Sort: {}", self.search_filter.sort.label()), "Cycle the sort order", self.search_filter.sort != yt::Sort::default(), cycle_sort, &self.hint_reg(), cx))
+                        .child(search_chip("search-uploaded", format!("Uploaded: {}", self.search_filter.uploaded.label()), "Cycle how recent the videos are", self.search_filter.uploaded != yt::Uploaded::default(), cycle_uploaded, &self.hint_reg(), cx))
+                        .child(search_chip("search-length", format!("Length: {}", self.search_filter.length.label()), "Cycle the video duration", self.search_filter.length != yt::VideoLength::default(), cycle_length, &self.hint_reg(), cx))
+                        .child(search_chip("search-content", format!("Type: {}", self.search_filter.kind.label()), "Cycle videos, any type, and Shorts only", self.search_filter.kind != yt::Content::default(), cycle_content, &self.hint_reg(), cx)),
+                )
         } else {
             div()
             .flex()

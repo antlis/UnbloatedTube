@@ -178,7 +178,8 @@ impl GpuTube {
         store::save_data("searches", &self.recent_searches);
         // A new query replaces the old results right away instead of after it finishes.
         self.search = Load::Idle;
-        self.fetch(cx, "search", |s| &mut s.search, None, move |cfg, on| yt::search(cfg, &query, on));
+        let filter = self.search_filter;
+        self.fetch(cx, "search", |s| &mut s.search, None, move |cfg, on| yt::search(cfg, &query, filter, on));
     }
 
     pub(crate) fn search_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {

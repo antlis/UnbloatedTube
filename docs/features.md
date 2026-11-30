@@ -28,7 +28,9 @@ Everything the app can do today. For installing it see [install.md](install.md);
   ("Today", "Saturday", …), then what only this app has seen. With Shorts on, Videos and
   Shorts have their own tabs.
 - **Search**: a search mode with recent searches. Nothing is sent to YouTube until you press
-  Enter.
+  Enter. Chips under the field cycle sort (relevance, upload date, views, rating), upload date,
+  length and type (videos, any, Shorts only). YouTube's own search API gets the filters as
+  InnerTube params; the yt-dlp fallback still filters length and Shorts.
 - **Play a YouTube link**: paste it into search and press Enter, or press Ctrl+V anywhere
   outside a text field to play the link on the clipboard. Understands `watch?v=`, `youtu.be/`,
   `/shorts/`, `/live/` and `/embed/` links, with a start time from `t=` (`90`, `1m30s`). Channel

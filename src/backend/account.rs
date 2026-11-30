@@ -446,9 +446,13 @@ impl Account {
         self.paged("browse", first, limit, collect_videos, |v| &v.id, on)
     }
 
-    /// Search results (videos only, like yt-dlp's `ytsearch`), page by page, until `limit`.
-    pub fn search_videos(&self, query: &str, limit: usize, on: &mut dyn FnMut(Video)) -> Result<usize, String> {
-        let first = self.post("search", json!({ "query": query, "params": "EgIQAQ==" }))?;
+    /// Search results, page by page, until `limit`. `params` is the base64 protobuf of the UI's filters.
+    pub fn search_videos(&self, query: &str, params: &str, limit: usize, on: &mut dyn FnMut(Video)) -> Result<usize, String> {
+        let mut body = json!({ "query": query });
+        if !params.is_empty() {
+            body["params"] = json!(params);
+        }
+        let first = self.post("search", body)?;
         self.paged("search", first, limit, collect_videos, |v| &v.id, on)
     }
 
