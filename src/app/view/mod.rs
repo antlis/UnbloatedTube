@@ -233,7 +233,8 @@ impl Render for GpuTube {
             )
         };
 
-        let header = header.h(px(HEADER_H)).flex_none();
+        // Search mode has a second row of filter chips; the normal header keeps its fixed height.
+        let header = if self.searching { header.flex_none() } else { header.h(px(HEADER_H)).flex_none() };
         let header_bar = if self.tab_loading() {
             loading_bar("list-loading").into_any_element()
         } else {
