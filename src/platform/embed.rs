@@ -1,4 +1,4 @@
-//! X11 child window inside unbloatedtube's own window that mpv renders into (`mpv --wid`).
+//! X11 child window inside gputube's own window that mpv renders into (`mpv --wid`).
 //! gpui doesn't expose its X11 window id, so we find it via the WM's _NET_CLIENT_LIST + _NET_WM_PID.
 //! On Windows mpv has its own window; the embed is a no-op there.
 
@@ -48,7 +48,7 @@ impl X11Video {
         )
         .ok()?
         .check()
-        .map_err(|e| eprintln!("unbloatedtube: creating video window failed: {e}"))
+        .map_err(|e| eprintln!("gputube: creating video window failed: {e}"))
         .ok()?;
         Some(Self { conn, child, mapped: false, wanted: false, collapsed: false, rect: (0, 0, 16, 9) })
     }
@@ -57,7 +57,7 @@ impl X11Video {
         self.child
     }
 
-    /// Position in device pixels relative to unbloatedtube's window.
+    /// Position in device pixels relative to gputube's window.
     fn place(&mut self, x: i32, y: i32, w: u32, h: u32) {
         let collapsed = w < 40 || h < 40;
         if collapsed != self.collapsed {
@@ -163,7 +163,7 @@ impl Embed {
                 return None;
             }
             let video = crate::platform::libmpv::LibMpv::load()
-                .map_err(|e| eprintln!("unbloatedtube: the video can't play inside the window under Wayland ({e}); mpv opens its own window"))
+                .map_err(|e| eprintln!("gputube: the video can't play inside the window under Wayland ({e}); mpv opens its own window"))
                 .ok()
                 .and_then(|_| crate::platform::embed_wayland::WaylandVideo::new(display, surface));
             if video.is_none() {

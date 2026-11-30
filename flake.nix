@@ -1,5 +1,5 @@
 {
-  description = "unbloatedtube: lightweight, configurable YouTube desktop client (GPUI, embedded mpv, yt-dlp)";
+  description = "gputube: lightweight, configurable YouTube desktop client (GPUI, embedded mpv, yt-dlp)";
 
   # The same nixpkgs-unstable revision as nix/unstable.nix: YouTube breaks old yt-dlp quickly,
   # so yt-dlp, deno and mpv come from a recent one. (Bump both together.)
@@ -20,16 +20,18 @@
     in
     {
       packages = forAllSystems (pkgs: rec {
-        unbloatedtube = build pkgs;
-        default = unbloatedtube;
-        # The name before 0.34.0, so existing configs keep building.
-        unbloated-youtube = unbloatedtube;
+        gputube = build pkgs;
+        default = gputube;
+        # Old names, so existing configs keep building.
+        unbloatedtube = gputube;
+        unbloated-youtube = gputube;
       });
 
-      # For a NixOS / home-manager config that has its own nixpkgs: pkgs.unbloatedtube.
+      # For a NixOS / home-manager config that has its own nixpkgs: pkgs.gputube.
       overlays.default = final: _prev: rec {
-        unbloatedtube = build final;
-        unbloated-youtube = unbloatedtube;
+        gputube = build final;
+        unbloatedtube = gputube;
+        unbloated-youtube = gputube;
       };
     };
 }

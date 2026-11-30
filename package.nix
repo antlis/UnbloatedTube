@@ -32,7 +32,7 @@ let
   ];
 
   common = {
-    pname = "unbloatedtube";
+    pname = "gputube";
     version = (lib.importTOML ./Cargo.toml).package.version;
 
     src = lib.fileset.toSource {
@@ -51,34 +51,35 @@ let
   # empty main.rs for crane to put a dummy program in. Releases only change that version, so this
   # (and with it the compiled dependencies) stays the same derivation until Cargo.lock changes
   # something else.
-  depsSrc = runCommand "unbloatedtube-deps-src" { } ''
+  depsSrc = runCommand "gputube-deps-src" { } ''
     mkdir -p $out/src
     touch $out/src/main.rs
     sed '0,/^version = ".*"/s//version = "0.0.0"/' ${./Cargo.toml} > $out/Cargo.toml
-    sed '/^name = "unbloatedtube"$/{n;s/.*/version = "0.0.0"/}' ${./Cargo.lock} > $out/Cargo.lock
+    sed '/^name = "gputube"$/{n;s/.*/version = "0.0.0"/}' ${./Cargo.lock} > $out/Cargo.lock
   '';
 
   # The app runs mpv and yt-dlp (which needs deno for YouTube's JavaScript challenges) as programs,
   # and gpui loads Vulkan and the window system libraries at run time. Under Wayland the app also plays
-  # the video itself, through libmpv (UNBLOATED_LIBMPV) and EGL (libglvnd). SponsorBlock is a script mpv loads.
+  # the video itself, through libmpv (GPUTUBE_LIBMPV) and EGL (libglvnd). SponsorBlock is a script mpv loads.
   rest = {
     postInstall = ''
-      install -Dm644 packaging/unbloatedtube.desktop $out/share/applications/unbloatedtube.desktop
-      install -Dm644 packaging/unbloatedtube.svg $out/share/icons/hicolor/scalable/apps/unbloatedtube.svg
-      wrapProgram $out/bin/unbloatedtube \
+      install -Dm644 packaging/gputube.desktop $out/share/applications/gputube.desktop
+      install -Dm644 packaging/gputube.svg $out/share/icons/hicolor/scalable/apps/gputube.svg
+      wrapProgram $out/bin/gputube \
         --prefix PATH : ${lib.makeBinPath [ mpv yt-dlp deno ]} \
         --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath buildInputs} \
-        --set-default UNBLOATED_LIBMPV ${mpv}/lib/libmpv.so.2 \
-        --set-default UNBLOATED_SPONSORBLOCK ${mpvScripts.sponsorblock-minimal}/share/mpv/scripts/sponsorblock_minimal.lua
-      # A short name, and the command's name before 0.34.0 (so key bindings and scripts keep working).
-      ln -s unbloatedtube $out/bin/ubt
-      ln -s unbloatedtube $out/bin/unbloated-youtube
+        --set-default GPUTUBE_LIBMPV ${mpv}/lib/libmpv.so.2 \
+        --set-default GPUTUBE_SPONSORBLOCK ${mpvScripts.sponsorblock-minimal}/share/mpv/scripts/sponsorblock_minimal.lua
+      # Old command names, so key bindings and scripts keep working.
+      ln -s gputube $out/bin/ubt
+      ln -s gputube $out/bin/unbloatedtube
+      ln -s gputube $out/bin/unbloated-youtube
     '';
 
     meta = {
       description = "Lightweight, configurable YouTube desktop client: GPUI, embedded mpv, yt-dlp";
-      homepage = "https://github.com/antlis/UnbloatedTube";
-      mainProgram = "unbloatedtube";
+      homepage = "https://github.com/antlis/gputube";
+      mainProgram = "gputube";
       license = lib.licenses.agpl3Only;
       platforms = lib.platforms.linux;
     };

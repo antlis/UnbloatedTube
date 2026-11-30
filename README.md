@@ -1,7 +1,7 @@
-# UnbloatedTube
+# GPUTube
 
-[![Latest release](https://img.shields.io/github/v/release/antlis/UnbloatedTube)](https://github.com/antlis/UnbloatedTube/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/antlis/UnbloatedTube/total)](https://github.com/antlis/UnbloatedTube/releases)
+[![Latest release](https://img.shields.io/github/v/release/antlis/gputube)](https://github.com/antlis/gputube/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/antlis/gputube/total)](https://github.com/antlis/gputube/releases)
 ![Status: alpha](https://img.shields.io/badge/status-alpha-orange)
 
 > **Alpha software.** It works day to day for its author, but it is young: expect rough edges, bugs
@@ -16,13 +16,14 @@ It is **keyboard-driven**: playback, lists, tabs, panes and column layout all ha
 `Tab` moves a visible focus ring through every button, row and switch (`Enter` presses it); and an
 optional Vim mode adds Vimium-style [hint mode](docs/features.md#vim-mode) to click anything without the mouse.
 
-> **Renamed in 0.34.0** from *unbloated-youtube*. The command is now `unbloatedtube` (or `ubt`);
-> `unbloated-youtube` still works as an alias. Settings, history, downloads and caches move to
-> the new folders by themselves on first start. Arch: the package is now `unbloatedtube-bin`,
-> and `unbloated-youtube-bin` moves you over on the next upgrade. Nix: the flake output is
-> `unbloatedtube` (`unbloated-youtube` stays as an alias).
+> **Renamed to GPUTube (Unreleased)** from *UnbloatedTube*, itself renamed from
+> *unbloated-youtube* in 0.34.0. The command is `gputube`; `ubt`, `unbloatedtube` and
+> `unbloated-youtube` still work. Settings, history, downloads and caches move to the new folders
+> by themselves on first start. Arch: the package becomes `gputube-bin`, with `unbloatedtube-bin`
+> moving you over on the next upgrade. Nix: the flake output is `gputube` (`unbloatedtube` and
+> `unbloated-youtube` stay as aliases).
 
-![UnbloatedTube: History on the left; the player, its buttons and the Recommended, Watch later, Comments and Up next tabs on the right](docs/screenshot.png)
+![GPUTube: History on the left; the player, its buttons and the Recommended, Watch later, Comments and Up next tabs on the right](docs/screenshot.png)
 
 
 ## Why
@@ -59,7 +60,7 @@ list, your playlists, your history, search and a player.
   DeArrow titles and thumbnails, downloads.
 - **Keyboard first**: shortcuts everywhere, a focus ring on `Tab`, and an optional Vim mode with
   Vimium-style hints.
-- **Plays and casts links**: `unbloatedtube <youtube link>`, media keys (MPRIS), cast to other
+- **Plays and casts links**: `gputube <youtube link>`, media keys (MPRIS), cast to other
   devices.
 - **Works on networks that block or slow YouTube**: TLS-split bypass, or a proxy (Tor, ByeDPI).
 
@@ -69,12 +70,12 @@ The full list is in [docs/features.md](docs/features.md).
 
 | How | Notes |
 |---|---|
-| **AppImage** | one file from the [Releases](https://github.com/antlis/UnbloatedTube/releases): `chmod +x` and run |
+| **AppImage** | one file from the [Releases](https://github.com/antlis/gputube/releases): `chmod +x` and run |
 | **Prebuilt archive** | Linux x86_64 from the Releases (glibc 2.35 or newer) |
 | **Windows installer** | x86_64 setup from the Releases: one file, with mpv, yt-dlp, ffmpeg and deno inside |
 | **Windows zip** | the same files without an installer |
-| **Arch (AUR)** | `unbloatedtube-bin` |
-| **Nix / NixOS** | `nix run github:antlis/UnbloatedTube` (a flake; a binary cache avoids the long build) |
+| **Arch (AUR)** | `gputube-bin` |
+| **Nix / NixOS** | `nix run github:antlis/gputube` (a flake; a binary cache avoids the long build) |
 | **From source** | `cargo build --release` (needs the libraries listed in the install guide) |
 
 It needs `mpv` and `yt-dlp` at run time (Linux also `libmpv`; `deno` for YouTube's JavaScript
@@ -98,7 +99,7 @@ forwarding are not there yet. Details and the Wayland notes are in
 | [Install and run](docs/install.md) | packages, dependencies, Wayland, Nix, where files live |
 | [Logging in](docs/login.md) | how the cookie login works, and its limits |
 | [Blocked or slow YouTube](docs/network.md) | bypass, proxy, troubleshooting the connection |
-| [Command line, media keys, casting](docs/integrations.md) | `unbloatedtube <link>`, MPRIS, cast targets |
+| [Command line, media keys, casting](docs/integrations.md) | `gputube <link>`, MPRIS, cast targets |
 | [Roadmap](docs/roadmap.md) | what is next, ranked |
 | [Design notes](docs/design-notes.md), [Architecture](ARCHITECTURE.md) | how it is built |
 | [Research notes](docs/research/) | measurements and decisions (JavaScript runtimes, AppImage, libmpv) |
@@ -106,11 +107,11 @@ forwarding are not there yet. Details and the Wayland notes are in
 
 ## Files
 
-- `~/.config/unbloatedtube/`: `config.toml` (optional login override), `auth.json` (the app's own login choice, set from Settings), `settings.json` (everything from the Settings page)
-- `~/.local/share/unbloatedtube/`: watch history with resume positions, seen videos, groups, channel flags, Up next, recent searches
-- `~/.cache/unbloatedtube/`: thumbnails, cached lists, `mpv.log`
+- `~/.config/gputube/`: `config.toml` (optional login override), `auth.json` (the app's own login choice, set from Settings), `settings.json` (everything from the Settings page)
+- `~/.local/share/gputube/`: watch history with resume positions, seen videos, groups, channel flags, Up next, recent searches
+- `~/.cache/gputube/`: thumbnails, cached lists, `mpv.log`
 
-Folders from the app's old names (`unbloated-youtube`, before that `jtube`) are moved over
+Folders from the app's old names (`unbloatedtube`, `unbloated-youtube`, `jtube`) are moved over
 automatically on first start.
 
 ## License

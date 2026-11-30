@@ -1,4 +1,4 @@
-//! The command line: `unbloatedtube <link>` and the control commands.
+//! The command line: `gputube <link>` and the control commands.
 //!
 //! The running app listens on a small socket (one JSON line in, one out); a command line that
 //! names a command is sent to it. Only `open` (and a bare link) may start the app instead.
@@ -19,12 +19,12 @@ use crate::platform::ipc::{Listener, Stream};
 use crate::platform::paths;
 
 pub const HELP: &str = "\
-unbloatedtube: lightweight YouTube client (GPUI, mpv, yt-dlp)
+gputube: lightweight YouTube client (GPUI, mpv, yt-dlp)
 
 Usage:
-  unbloatedtube                 start the app
-  unbloatedtube <link>          play a YouTube link (video, channel or playlist)
-  unbloatedtube <command> ...   control the running app
+  gputube                 start the app
+  gputube <link>          play a YouTube link (video, channel or playlist)
+  gputube <command> ...   control the running app
 
 Commands:
   open <link>     play a link; starts the app if it is not running
@@ -42,8 +42,7 @@ Options:
   -h, --help      show this help
   -V, --version   show the version
 
-`ubt` is the same program by a short name (and `unbloated-youtube`, its name before 0.34.0),
-in the AUR and Nix packages.
+`ubt`, `unbloatedtube` and `unbloated-youtube` are links to the same program for old scripts.
 
 A command prints its answer and exits 0, or prints why it failed and exits 1.";
 
@@ -77,7 +76,7 @@ pub fn parse(args: &[String]) -> Result<Parsed, String> {
     let arg = || args.get(1).cloned().ok_or_else(|| format!("{first}: missing argument (see --help)"));
     let command = match first.as_str() {
         "-h" | "--help" | "help" => return Ok(Parsed::Print(HELP.into())),
-        "-V" | "--version" => return Ok(Parsed::Print(format!("unbloatedtube {}", env!("CARGO_PKG_VERSION")))),
+        "-V" | "--version" => return Ok(Parsed::Print(format!("gputube {}", env!("CARGO_PKG_VERSION")))),
         "open" => Command::Open { url: arg()? },
         "queue" => Command::Queue { url: arg()? },
         "pause" => Command::Pause,
@@ -113,7 +112,7 @@ fn arg_free(c: &Command) -> bool {
 
 #[cfg(unix)]
 fn socket_path() -> PathBuf {
-    paths::runtime_dir().join("unbloatedtube.sock")
+    paths::runtime_dir().join("gputube.sock")
 }
 
 /// What a command got back from the app: its answer, or why it failed.

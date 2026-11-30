@@ -134,7 +134,7 @@ Switching the connection also throws away the stream links the app kept ahead of
 ties each link to the address it was asked from, and refuses it from another (links found with a
 VPN on stop working once it is off).
 
-In `~/.config/unbloatedtube/settings.json` the choice is kept as `"connection"` (`"direct"`,
+In `~/.config/gputube/settings.json` the choice is kept as `"connection"` (`"direct"`,
 `"bypass"` or `"proxy"`), `"bypass_method"` (`"tls"`, `"both"` or `"tcp"`) and `"proxy"` (the
 address).
 
@@ -143,14 +143,14 @@ address).
 Start the app from a terminal with the timing log on to see what the network does:
 
 ```sh
-UNBLOATEDTUBE_TIMING=1 unbloatedtube
+GPUTUBE_TIMING=1 gputube
 ```
 
-- `unbloatedtube: network: Bypass(Tls) through http://127.0.0.1:41234`: the route in use and the
+- `gputube: network: Bypass(Tls) through http://127.0.0.1:41234`: the route in use and the
   address of the app's proxy (the port changes on every start).
-- `unbloatedtube: proxy: can't reach rr3---sn-….googlevideo.com:443: …`: a connection that failed,
+- `gputube: proxy: can't reach rr3---sn-….googlevideo.com:443: …`: a connection that failed,
   and why (`timed out`, `Connection refused`, the upstream proxy's answer).
-- `unbloatedtube: proxy: TLS with …: …`: the connection opened but the encrypted handshake failed
+- `gputube: proxy: TLS with …: …`: the connection opened but the encrypted handshake failed
   (often: the filter reset it).
 
 Then, in order:

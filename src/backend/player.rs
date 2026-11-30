@@ -33,7 +33,7 @@ pub struct State {
     pub muted: bool,
     /// mpv's volume, 0-100 (also changed by its own key bindings over the video).
     pub volume: Option<f64>,
-    /// mpv's own fullscreen flag (toggled by f / double-click / Esc); unbloatedtube mirrors it.
+    /// mpv's own fullscreen flag (toggled by f / double-click / Esc); gputube mirrors it.
     pub fullscreen: bool,
     /// Subtitle tracks the app added (downloaded files). mpv's own ones, which are URLs that
     /// YouTube refuses to serve it, don't count.
@@ -92,8 +92,8 @@ pub struct Player {
 impl Player {
     pub fn new(volume: f32) -> Self {
         let dir = paths::runtime_dir();
-        // Sockets of unbloatedtube instances that were killed (and so never cleaned up after themselves).
-        ipc::remove_stale_sockets(&dir, "unbloatedtube-mpv-");
+        // Sockets of gputube instances that were killed (and so never cleaned up after themselves).
+        ipc::remove_stale_sockets(&dir, "gputube-mpv-");
         Self { socket: ipc::mpv_path(&dir, std::process::id()), child: None, host: None, inproc: false, inline: None, options: Vec::new(), bound: false, volume }
     }
 
@@ -111,7 +111,7 @@ impl Player {
     /// in this process, see `play_in_process`): `x`, `y` in video pixels, or off the video (`None`).
     /// `button` (0 left, 2 right) clicks there; `double` makes it a double click.
     pub fn pointer(&self, at: Option<(i32, i32)>, button: Option<u8>, double: bool) {
-        if std::env::var_os("UNBLOATED_WAYLAND_DEBUG").is_some() {
+        if std::env::var_os("GPUTUBE_WAYLAND_DEBUG").is_some() {
             eprintln!("pointer {at:?} button {button:?} double {double} (in process: {})", self.inproc);
         }
         let Some(host) = self.host.as_ref().filter(|_| self.inproc) else { return };
@@ -171,14 +171,14 @@ impl Player {
             if let Some(wid) = wid {
                 match self.play_inline(wid, options, url, start, speed, paused) {
                     Ok(()) => return Ok(()),
-                    Err(e) => eprintln!("unbloatedtube: {e}; starting the mpv program instead"),
+                    Err(e) => eprintln!("gputube: {e}; starting the mpv program instead"),
                 }
             }
             let mut cmd = tools::mpv();
             // mpv's yt-dlp inherits this; see `crate::backend::yt` for why it matters.
             cmd.env("PYCRYPTODOME_DISABLE_GMP", "1")
                 .arg(format!("--input-ipc-server={}", self.socket.display()))
-                .args(["--idle=yes", "--force-window=yes", "--keep-open=yes", "--title=unbloatedtube"])
+                .args(["--idle=yes", "--force-window=yes", "--keep-open=yes", "--title=gputube"])
                 // Embedded in our X11 window: pick X11 EGL directly. mpv's auto-probing of GPU
                 // contexts segfaults with the nixos-unstable mpv on some drivers (Intel/Mesa 25.2).
                 // Before `options`, so a --gpu-context in the user's extra options still wins.
@@ -260,7 +260,7 @@ impl Player {
             format!("--input-ipc-server={}", self.socket.display()),
             "--idle=yes".to_string(),
             "--keep-open=yes".to_string(),
-            "--title=unbloatedtube".to_string(),
+            "--title=gputube".to_string(),
             format!("--log-file={}", crate::backend::store::cache_dir().join("mpv.log").display()),
         ];
         args.extend(ytdl_hook_arg());
@@ -317,12 +317,12 @@ impl Player {
             // "?" over the video: flag it for us (read in `query`) instead of mpv's own help.
             // Volume keys over the video (mpv's default Up/Down seek a minute).
             self.bound = self.command(json!(["keybind", "MBTN_LEFT", "cycle pause"])).is_ok()
-                && self.command(json!(["keybind", "?", "set user-data/unbloated/help yes"])).is_ok()
+                && self.command(json!(["keybind", "?", "set user-data/gputube/help yes"])).is_ok()
                 // mpv's default (a double click toggles fullscreen), which the setting above removes.
                 && self.command(json!(["keybind", "MBTN_LEFT_DBL", "cycle fullscreen"])).is_ok()
                 // Right click: the app's video menu, at the pointer (also without the hover bar's script).
                 && self
-                    .command(json!(["keybind", "MBTN_RIGHT", "expand-properties set user-data/unbloated/action \"menu ${mouse-pos}\""]))
+                    .command(json!(["keybind", "MBTN_RIGHT", "expand-properties set user-data/gputube/action \"menu ${mouse-pos}\""]))
                     .is_ok()
                 && [("UP", 5), ("=", 5), ("+", 5), ("DOWN", -5), ("-", -5)]
                     .iter()
@@ -332,12 +332,12 @@ impl Player {
 
     /// Reset the hover bar's request after acting on it.
     pub fn clear_action(&self) {
-        let _ = self.command(json!(["set", "user-data/unbloated/action", ""]));
+        let _ = self.command(json!(["set", "user-data/gputube/action", ""]));
     }
 
     /// Reset the "?" flag after acting on it.
     pub fn clear_help(&self) {
-        let _ = self.command(json!(["set", "user-data/unbloated/help", "no"]));
+        let _ = self.command(json!(["set", "user-data/gputube/help", "no"]));
     }
 
     pub fn set_volume(&mut self, volume: f32) {
@@ -391,7 +391,7 @@ impl Player {
 
     /// Hand the controls script the pictures for the seek bar (`storyboard::for_mpv`; empty: none).
     pub fn set_storyboard(&self, json: &str) {
-        let _ = self.command(json!(["set", "user-data/unbloated/storyboard", json]));
+        let _ = self.command(json!(["set", "user-data/gputube/storyboard", json]));
     }
 
     pub fn set_fullscreen(&self, on: bool) {
@@ -487,13 +487,13 @@ fn window_options(_cfg: &Config, s: &Settings, own_window: bool, corner: bool) -
     // The app's hover bar, independent of mpv's own controls above.
     if let (false, true, Some(script)) = (pip, s.video_controls, controls_script()) {
         out.push(format!("--script={script}"));
-        out.push("--script-opts-append=unbloated-controls-accent=454EFF".into());
+        out.push("--script-opts-append=gputube-controls-accent=454EFF".into());
         // The subtitles button follows the one under the player (Settings → Player buttons).
-        out.push(format!("--script-opts-append=unbloated-controls-cc={}", if s.subtitles_button { "yes" } else { "no" }));
+        out.push(format!("--script-opts-append=gputube-controls-cc={}", if s.subtitles_button { "yes" } else { "no" }));
     }
     if corner {
         // Bottom-right corner; the title lets tiling WMs float it (e.g. i3 for_window rules).
-        out.extend(["--ontop", "--geometry=480x270-24-24", "--title=unbloatedtube PiP"].map(String::from));
+        out.extend(["--ontop", "--geometry=480x270-24-24", "--title=gputube PiP"].map(String::from));
     }
     out.extend(s.mpv_args.split_whitespace().map(String::from));
     out
@@ -539,7 +539,7 @@ fn controls_script() -> Option<String> {
 
 /// Path of the SponsorBlock mpv script, if the environment provides it (see shell.nix).
 pub fn sponsorblock_script() -> Option<String> {
-    std::env::var("UNBLOATED_SPONSORBLOCK").ok().filter(|p| std::path::Path::new(p).exists())
+    std::env::var("GPUTUBE_SPONSORBLOCK").ok().filter(|p| std::path::Path::new(p).exists())
 }
 
 /// Current playback state, or None if mpv doesn't answer. Blocks while mpv is busy opening a
@@ -547,7 +547,7 @@ pub fn sponsorblock_script() -> Option<String> {
 pub fn query(socket: &Path) -> Option<State> {
     let mut s = ipc::Stream::connect(socket).ok()?;
     s.set_read_timeout(Some(Duration::from_secs(2))).ok();
-    let props = ["time-pos", "duration", "pause", "fullscreen", "path", "idle-active", "eof-reached", "chapter-list", "user-data/unbloated/help", "mute", "volume", "user-data/unbloated/action", "track-list", "sub-visibility", "error"];
+    let props = ["time-pos", "duration", "pause", "fullscreen", "path", "idle-active", "eof-reached", "chapter-list", "user-data/gputube/help", "mute", "volume", "user-data/gputube/action", "track-list", "sub-visibility", "error"];
     for (i, p) in props.iter().enumerate() {
         writeln!(s, "{}", json!({ "command": ["get_property", p], "request_id": i })).ok()?;
     }

@@ -16,7 +16,7 @@ fn build(proxy: Option<&str>, timeout: Duration) -> ureq::Agent {
         b = b.proxy(p);
         match native_tls::TlsConnector::new() {
             Ok(tls) => b = b.tls_connector(Arc::new(tls)),
-            Err(e) => eprintln!("unbloatedtube: OpenSSL: {e}"),
+            Err(e) => eprintln!("gputube: OpenSSL: {e}"),
         }
     }
     b.build()

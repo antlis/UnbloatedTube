@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     /// The right-click menu of a playlist: Play here, and Cast (one row per target). A backdrop closes it.
     pub(crate) fn render_playlist_menu(&self, window: &Window, cx: &mut Context<Self>) -> Option<gpui::Div> {
         let (group, pos, _) = self.playlist_menu.clone()?;
@@ -499,7 +499,7 @@ impl Unbloated {
         // Too short a window for every row: the menu itself scrolls too.
         let avail = (win_h - EDGE - 8.).max(ROW_H * 4.);
         let top = f32::from(pos.y).min(win_h - (FIXED_H + list_h).min(avail) - EDGE).max(8.);
-        fn close(this: &mut Unbloated, cx: &mut Context<Unbloated>) {
+        fn close(this: &mut GpuTube, cx: &mut Context<GpuTube>) {
             this.channel_menu = None;
             this.confirm_unsub = None;
             cx.notify();

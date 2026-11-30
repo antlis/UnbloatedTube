@@ -30,7 +30,7 @@ pub(crate) fn channel_of(v: &Video) -> Option<&str> {
     v.channel_url.as_deref()?.split("/channel/").nth(1).map(|id| id.trim_end_matches('/'))
 }
 
-impl Unbloated {
+impl GpuTube {
     /// Per channel id, feed videos you haven't seen in its list or played; total under FEED_ID.
     /// One pass over the feed, so it's cheap enough to compute on every render.
     pub(crate) fn unseen_counts(&self) -> HashMap<String, usize> {
@@ -83,7 +83,7 @@ impl Unbloated {
         };
         std::thread::spawn(move || {
             for (summary, body) in messages {
-                let _ = notify_rust::Notification::new().appname("UnbloatedTube").summary(&summary).body(&body).show();
+                let _ = notify_rust::Notification::new().appname("GPUTube").summary(&summary).body(&body).show();
             }
         });
     }

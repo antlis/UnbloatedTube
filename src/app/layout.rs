@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     /// At most one column is hidden: hiding one brings the other back.
     pub(crate) fn toggle_left_collapsed(&mut self, cx: &mut Context<Self>) {
         self.left_collapsed = !self.left_collapsed;

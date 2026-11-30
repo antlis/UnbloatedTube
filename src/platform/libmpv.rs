@@ -51,9 +51,9 @@ pub struct LibMpv {
 }
 
 impl LibMpv {
-    /// `UNBLOATED_LIBMPV` (a path: the Nix package sets it), else the system's `libmpv.so.2`.
+    /// `GPUTUBE_LIBMPV` (a path: the Nix package sets it), else the system's `libmpv.so.2`.
     pub fn load() -> Result<Self, String> {
-        let mut names: Vec<String> = std::env::var("UNBLOATED_LIBMPV").ok().into_iter().collect();
+        let mut names: Vec<String> = std::env::var("GPUTUBE_LIBMPV").ok().into_iter().collect();
         names.extend(["libmpv.so.2".to_string(), "libmpv.so.1".to_string()]);
         let mut tried = Vec::new();
         for name in names {
@@ -214,7 +214,7 @@ impl Inline {
         let inline = Self { lib, handle };
         for (name, value) in &options {
             if let Err(e) = inline.lib.set_option(handle, name, value) {
-                eprintln!("unbloatedtube: mpv option {e}");
+                eprintln!("gputube: mpv option {e}");
             }
         }
         inline.lib.initialize(handle)?;

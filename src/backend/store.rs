@@ -1,4 +1,4 @@
-//! Config (~/.config/unbloatedtube/config.toml) and local watch history (~/.local/share/unbloatedtube/history.json).
+//! Config (~/.config/gputube/config.toml) and local watch history (~/.local/share/gputube/history.json).
 
 use crate::backend::auth::Auth;
 use crate::backend::yt::Video;
@@ -51,21 +51,27 @@ impl Config {
     }
 }
 
-/// The app used to be called jtube, then unbloated-youtube: move the newest old folders over
-/// once so settings, login config, history, downloads and caches survive the renames.
+/// The app was called jtube, then unbloated-youtube, then UnbloatedTube: move the newest old
+/// folders over once so settings, login config, history, downloads and caches survive the renames.
 pub fn migrate_old_dirs() {
     for base in [dirs::config_dir(), dirs::data_dir(), dirs::cache_dir()].into_iter().flatten() {
-        let new = base.join("unbloatedtube");
-        for old in ["unbloated-youtube", "jtube"].map(|name| base.join(name)) {
+        let new = base.join("gputube");
+        for old in ["unbloatedtube", "unbloated-youtube", "jtube"].map(|name| base.join(name)) {
             if old.is_dir() && !new.exists() {
                 let _ = std::fs::rename(old, &new);
             }
         }
     }
+    if let Some(dir) = crate::platform::paths::session_dir() {
+        let (old, new) = (dir.join("unbloatedtube-cookies.txt"), dir.join("gputube-cookies.txt"));
+        if old.is_file() && !new.exists() {
+            let _ = std::fs::rename(old, new);
+        }
+    }
 }
 
 pub fn config_dir() -> PathBuf {
-    dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("unbloatedtube")
+    dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("gputube")
 }
 
 /// Comment out config.toml's login lines (everything else in the file, including other
@@ -97,11 +103,11 @@ pub fn disable_login_in_config() -> Result<bool, String> {
 }
 
 pub fn data_dir() -> PathBuf {
-    dirs::data_dir().unwrap_or_else(|| PathBuf::from(".")).join("unbloatedtube")
+    dirs::data_dir().unwrap_or_else(|| PathBuf::from(".")).join("gputube")
 }
 
 pub fn cache_dir() -> PathBuf {
-    dirs::cache_dir().unwrap_or_else(|| PathBuf::from(".")).join("unbloatedtube")
+    dirs::cache_dir().unwrap_or_else(|| PathBuf::from(".")).join("gputube")
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -208,7 +214,7 @@ pub fn save_list<T: Serialize>(key: &str, items: &[T]) {
 /// The height of one list row as the UI draws it (`ui::ROW_H`; a test keeps the two equal).
 const ROW_H: f32 = 64.;
 
-/// In-app preferences, written by unbloatedtube itself (~/.config/unbloatedtube/settings.json).
+/// In-app preferences, written by gputube itself (~/.config/gputube/settings.json).
 /// Kept apart from config.toml so saving never rewrites the user's hand-edited file.
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]

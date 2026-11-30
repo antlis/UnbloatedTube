@@ -26,7 +26,7 @@ pub(crate) const COMMENTS_PAGE: usize = 40;
 pub(crate) const FEED_ID: &str = "feed";
 
 /// Where the project lives; opened by the button at the bottom of Settings.
-pub(crate) const REPO_URL: &str = "https://github.com/antlis/UnbloatedTube";
+pub(crate) const REPO_URL: &str = "https://github.com/antlis/gputube";
 
 /// A list being fetched. `Loading` already holds whatever has arrived (or the previous list
 /// during a refresh), so the UI can show it right away.

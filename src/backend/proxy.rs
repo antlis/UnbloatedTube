@@ -92,7 +92,7 @@ pub fn set_route(route: Route) {
     *ROUTE.write().unwrap() = route;
     crate::backend::http::rebuild(url().as_deref());
     if let Some(url) = url().filter(|_| crate::backend::yt::timing_on()) {
-        eprintln!("unbloatedtube: network: {:?} through {url}", ROUTE.read().unwrap());
+        eprintln!("gputube: network: {:?} through {url}", ROUTE.read().unwrap());
     }
 }
 
@@ -124,7 +124,7 @@ pub fn check(host: &str) -> Result<Duration, String> {
 }
 
 fn start() -> Option<u16> {
-    let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| eprintln!("unbloatedtube: proxy: {e}")).ok()?;
+    let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| eprintln!("gputube: proxy: {e}")).ok()?;
     let port = listener.local_addr().ok()?.port();
     std::thread::spawn(move || {
         for client in listener.incoming().flatten() {
@@ -165,7 +165,7 @@ fn serve(mut client: TcpStream) -> io::Result<()> {
             Ok(s) => s,
             Err(e) => {
                 // The app's HTTP client keeps only "Proxy failed to connect": say why here.
-                eprintln!("unbloatedtube: proxy: can't reach {host}:{port}: {e}");
+                eprintln!("gputube: proxy: can't reach {host}:{port}: {e}");
                 return reply(&mut client, &format!("502 {e}"));
             }
         };
@@ -217,7 +217,7 @@ fn upgrade(mut client: TcpStream, route: &Route, host: &str, head: &str, body: &
     let server = match connect(route, host, 443) {
         Ok(s) => s,
         Err(e) => {
-            eprintln!("unbloatedtube: proxy: can't reach {host}:443: {e}");
+            eprintln!("gputube: proxy: can't reach {host}:443: {e}");
             return reply(&mut client, &format!("502 {e}"));
         }
     };
@@ -230,7 +230,7 @@ fn upgrade(mut client: TcpStream, route: &Route, host: &str, head: &str, body: &
     let mut tls = match tls.connect(host, SplitFirst { s: server, split }) {
         Ok(s) => s,
         Err(e) => {
-            eprintln!("unbloatedtube: proxy: TLS with {host}: {e}");
+            eprintln!("gputube: proxy: TLS with {host}: {e}");
             return reply(&mut client, &format!("502 TLS: {e}"));
         }
     };

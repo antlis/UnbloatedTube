@@ -129,8 +129,8 @@ const KEEP: std::time::Duration = std::time::Duration::from_secs(12 * 3600);
 
 fn kept_path() -> std::path::PathBuf {
     match crate::platform::paths::session_dir() {
-        Some(dir) => dir.join("unbloatedtube-cookies.txt"),
-        None => dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("unbloatedtube").join("cookies.txt"),
+        Some(dir) => dir.join("gputube-cookies.txt"),
+        None => dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("gputube").join("cookies.txt"),
     }
 }
 
@@ -155,7 +155,7 @@ fn keep(browser: &str, text: &str) {
 pub fn kept_copy(browser: &str) -> Option<std::path::PathBuf> {
     let text = kept(browser)?;
     Account::from_cookies(&text).ok()?;
-    let path = kept_path().with_file_name(format!("unbloatedtube-cookies-run-{}.txt", std::process::id()));
+    let path = kept_path().with_file_name(format!("gputube-cookies-run-{}.txt", std::process::id()));
     write_private(&path, &text).ok()?;
     Some(path)
 }
@@ -1020,7 +1020,7 @@ fn export_browser_cookies(browser: &str) -> Result<(String, String), String> {
     // its own file — a shared path would let one run delete or truncate another's jar.
     static N: AtomicU64 = AtomicU64::new(0);
     let file = dir.join(format!(
-        "unbloatedtube-cookies-{}-{}.txt",
+        "gputube-cookies-{}-{}.txt",
         std::process::id(),
         N.fetch_add(1, Ordering::Relaxed)
     ));

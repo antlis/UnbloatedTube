@@ -22,7 +22,7 @@ pub(crate) enum Owner {
     Saved,
 }
 
-impl Unbloated {
+impl GpuTube {
     /// Fetch your playlists again (after one was made).
     fn reload_playlists(&mut self, cx: &mut Context<Self>) {
         self.fetch(cx, "playlists", |s| &mut s.playlists.groups, Some("playlists".into()), |cfg, on| yt::playlists(cfg, on));

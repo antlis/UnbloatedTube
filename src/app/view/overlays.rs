@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     pub(crate) fn render_quit_prompt(&self, cx: &mut Context<Self>) -> Option<gpui::Div> {
         let name = self.casting.as_ref().filter(|_| self.quit_prompt)?.name.clone();
         Some(

@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     /// Open the right-click menu of a video at `pos`. Playlists (for the list at the bottom) are
     /// fetched when you're logged in and they aren't loaded yet.
     pub(crate) fn open_video_menu(&mut self, video: Video, queue: Option<Arc<[Video]>>, pos: gpui::Point<Pixels>, window: &Window, cx: &mut Context<Self>) {

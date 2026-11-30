@@ -5,14 +5,14 @@ How other programs talk to the app, and how it talks to other devices.
 ## Command line
 
 ```
-unbloatedtube                 start the app
-unbloatedtube <link>          play a YouTube link (video, channel or playlist)
-unbloatedtube <command> ...   control the running app
+gputube                 start the app
+gputube <link>          play a YouTube link (video, channel or playlist)
+gputube <command> ...   control the running app
 ```
 
 The running app listens on a socket in `$XDG_RUNTIME_DIR`, so a link or command reaches it
 instead of opening a second window; if it isn't running, a link starts it (and plays). A bare
-`unbloatedtube` always starts a window, as before.
+`gputube` always starts a window, as before.
 
 | Command | |
 |---|---|
@@ -27,11 +27,11 @@ instead of opening a second window; if it isn't running, a link starts it (and p
 
 `-h` / `--help` and `-V` / `--version` work without the app. A command prints its answer and exits
 0, or prints why it failed to stderr and exits 1 (2 for a mistake in the command line). Handy for
-key bindings, e.g. `bindsym XF86AudioPlay exec unbloatedtube toggle`.
+key bindings, e.g. `bindsym XF86AudioPlay exec gputube toggle`.
 
 ## Media keys (MPRIS)
 
-The app is a media player on the session D-Bus (`org.mpris.MediaPlayer2.unbloatedtube`), so
+The app is a media player on the session D-Bus (`org.mpris.MediaPlayer2.gputube`), so
 with no setup the keyboard's media keys, the desktop's player widget (GNOME, KDE, waybar and the
 like, with title, channel and thumbnail), Bluetooth headphone buttons, KDE Connect / GSConnect and
 `playerctl` show what plays and control it: play/pause, next and previous, seeking, and bringing

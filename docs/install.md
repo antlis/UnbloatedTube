@@ -3,8 +3,9 @@
 Ways to get the app, what each one needs, and where it keeps its files.
 
 Built for Linux, on X11 and on Wayland (see *Wayland* below), and for Windows x86_64 (see *Windows*
-below); macOS is not supported (see [TODO](roadmap.md)). The Windows installer and the AppImage
-carry everything they need; the plain Linux archive expects `mpv`, `yt-dlp` and `deno` on `PATH`
+below); macOS is not supported (see [TODO](roadmap.md)). The Windows installer, the portable
+zip and the AppImage carry everything they need; the plain Linux archive expects `mpv`, `yt-dlp`
+and `deno` on `PATH`
 (recent yt-dlp matters: YouTube breaks old versions quickly). `deno` is yt-dlp's JavaScript runtime.
 At startup the app checks for these programs and shows a banner if one is missing (`deno` is
 optional).
@@ -17,7 +18,7 @@ a subsurface of its window with OpenGL. (On X11, if `libmpv` can't be loaded, th
 `mpv` program instead, as it used to.) Nothing to set up: the app notices it is on Wayland. Needs
 `libmpv` (the `mpv` package has it), `libEGL` and `libwayland-egl` (Mesa / libglvnd and wayland);
 without them mpv opens in a window of its own, as it did before, and the app says so on stderr.
-`UNBLOATED_LIBMPV=/path/to/libmpv.so.2` points it at a particular libmpv (the Nix package sets it).
+`GPUTUBE_LIBMPV=/path/to/libmpv.so.2` points it at a particular libmpv (the Nix package sets it).
 
 What differs from X11, and what is not checked:
 
@@ -34,7 +35,7 @@ What differs from X11, and what is not checked:
 ## Prebuilt binary
 
 Releases on GitHub have a Linux x86_64 archive (built on Ubuntu 22.04, so it needs glibc 2.35 or
-newer: Ubuntu 22.04+, Debian 12+, Fedora, Arch). Unpack it and run `unbloatedtube`; the
+newer: Ubuntu 22.04+, Debian 12+, Fedora, Arch). Unpack it and run `gputube`; the
 `.desktop` file and icon in it are for your launcher. Install separately:
 
 - the tools above: `mpv`, `yt-dlp`, `deno`
@@ -48,14 +49,14 @@ Check the download with the `.sha256` file next to it (`sha256sum -c`).
 
 ## Windows
 
-Releases have `unbloatedtube-X.Y.Z-setup-x86_64.exe` (with a `.sha256`): one installer that puts the
-app and a private `runtime\` folder in `C:\Program Files\UnbloatedTube`. That folder holds mpv,
+Releases have `gputube-X.Y.Z-setup-x86_64.exe` (with a `.sha256`): one installer that puts the
+app and a private `runtime\` folder in `C:\Program Files\GPUTube`. That folder holds mpv,
 yt-dlp, ffmpeg and deno, so nothing else has to be installed or put on `PATH`. On first run the app
-copies yt-dlp to `%APPDATA%\unbloatedtube\bin\` and updates that copy itself (at most once a day),
+copies yt-dlp to `%APPDATA%\gputube\bin\` and updates that copy itself (at most once a day),
 so it stays current without writing into Program Files. Uninstalling leaves that copy alone.
 
-A portable `unbloatedtube-X.Y.Z-x86_64-windows.zip` is published too: unpack it and run
-`unbloatedtube.exe`; it carries the same runtime. mpv opens its own window for the video, so there
+A portable `gputube-X.Y.Z-x86_64-windows.zip` is published too: unpack it and run
+`gputube.exe`; it carries the same runtime. mpv opens its own window for the video, so there
 is no embedded surface, in-process player or `libmpv` on Windows. This MVP has no media keys, no
 single-instance command forwarding and no Unix yt-dlp prefetch helper; browser sign-in reads
 cookies through yt-dlp as on Linux. Neither artifact is signed, so Windows may warn about an
@@ -63,17 +64,17 @@ unknown publisher. Check downloads with the `.sha256` files.
 
 ## AppImage
 
-Releases also have an `unbloatedtube-X.Y.Z-x86_64.AppImage` (with a `.sha256`): one file that
+Releases also have a `gputube-X.Y.Z-x86_64.AppImage` (with a `.sha256`): one file that
 runs on most Linux distros, with no unpacking. Make it executable and run it:
 
 ```sh
-chmod +x unbloatedtube-*-x86_64.AppImage
-./unbloatedtube-*-x86_64.AppImage
+chmod +x gputube-*-x86_64.AppImage
+./gputube-*-x86_64.AppImage
 ```
 
 It carries `yt-dlp` and `deno` as a fallback: it looks for those on your `PATH` first, so a
 yt-dlp you keep up to date wins over the bundled one. Without a yt-dlp of your own, the app copies
-the bundled one to `~/.local/share/unbloatedtube/bin/` and updates that copy itself (`yt-dlp -U`,
+the bundled one to `~/.local/share/gputube/bin/` and updates that copy itself (`yt-dlp -U`,
 at most once a day, in the background; it only stays as old as the release if you are offline),
 because YouTube breaks old versions within weeks. It carries `libmpv` (with the libraries it needs) as the player, so
 nothing else has to be installed for playback. What it does not carry: `libxkbcommon` and `libxkbcommon-x11` (any
@@ -90,17 +91,17 @@ and deno on the app's `PATH` and installs the desktop entry and icon; they come 
 nixpkgs-unstable:
 
 ```sh
-nix profile install github:antlis/UnbloatedTube     # into your profile
-nix run github:antlis/UnbloatedTube                 # or just try it
+nix profile install github:antlis/gputube     # into your profile
+nix run github:antlis/gputube                 # or just try it
 ```
 
 In a flake-based NixOS / home-manager config, add it as an input and the package to
 `home.packages` (or `environment.systemPackages`):
 
 ```nix
-inputs.unbloatedtube.url = "github:antlis/UnbloatedTube";
+inputs.gputube.url = "github:antlis/gputube";
 # …
-home.packages = [ inputs.unbloatedtube.packages.${pkgs.system}.default ];
+home.packages = [ inputs.gputube.packages.${pkgs.system}.default ];
 ```
 
 Without flakes, `nix-build` (or `nix-env -f . -i`) builds the same package through `default.nix`.
@@ -132,7 +133,7 @@ extra-trusted-public-keys = antlis.cachix.org-1:OutAVhWPSk0V9YHf4Il10wMjJmDAvGnA
 ```
 
 To use it for a single command, without changing any configuration, pass them as options, e.g.
-`nix profile install github:antlis/UnbloatedTube --option extra-substituters https://antlis.cachix.org --option extra-trusted-public-keys "antlis.cachix.org-1:OutAVhWPSk0V9YHf4Il10wMjJmDAvGnAT+mzedJKaLs="`.
+`nix profile install github:antlis/gputube --option extra-substituters https://antlis.cachix.org --option extra-trusted-public-keys "antlis.cachix.org-1:OutAVhWPSk0V9YHf4Il10wMjJmDAvGnAT+mzedJKaLs="`.
 
 What to know:
 
@@ -160,9 +161,9 @@ entry.
 
 ## Files
 
-- `~/.config/unbloatedtube/`: `config.toml` (optional login override), `auth.json` (the app's own login choice, set from Settings), `settings.json` (everything from the Settings page)
-- `~/.local/share/unbloatedtube/`: watch history with resume positions, seen videos, groups, channel flags, Up next, recent searches
-- `~/.cache/unbloatedtube/`: thumbnails, cached lists, `mpv.log`
+- `~/.config/gputube/`: `config.toml` (optional login override), `auth.json` (the app's own login choice, set from Settings), `settings.json` (everything from the Settings page)
+- `~/.local/share/gputube/`: watch history with resume positions, seen videos, groups, channel flags, Up next, recent searches
+- `~/.cache/gputube/`: thumbnails, cached lists, `mpv.log`
 
-Folders from the app's old names (`unbloated-youtube`, before that `jtube`) are moved over
+Folders from the app's old names (`unbloatedtube`, `unbloated-youtube`, `jtube`) are moved over
 automatically on first start.

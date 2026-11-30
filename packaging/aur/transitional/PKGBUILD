@@ -5,7 +5,7 @@
 pkgname=unbloated-youtube-bin
 pkgver=0.34.0
 pkgrel=1
-pkgdesc='Transitional package: the app is now UnbloatedTube (unbloatedtube-bin)'
+pkgdesc='Transitional package: the app is now GPUTube (gputube-bin)'
 arch=('any')
 url='https://github.com/antlis/UnbloatedTube'
 license=('AGPL-3.0-only')

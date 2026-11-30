@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Assembles the self-contained Windows distribution from the exe the workflow just built:
 #
-#   packaging/windows/stage.sh 0.49.0 target/x86_64-pc-windows-msvc/release/unbloatedtube.exe
+#   packaging/windows/stage.sh 0.49.0 target/x86_64-pc-windows-msvc/release/gputube.exe
 #
 # Writes the portable zip, the Inno Setup installer and their .sha256 files into the current
 # directory. Needs curl, unzip, sha256sum, 7-Zip and Inno Setup. Dependency pins are below; change
@@ -26,7 +26,7 @@ deno_version=v2.9.8
 mpv_archive="mpv-x86_64-${mpv_release}-git-${mpv_commit:0:10}.7z"
 ffmpeg_archive="ffmpeg-x86_64-git-${ffmpeg_commit}.7z"
 deno_archive="deno-x86_64-pc-windows-msvc.zip"
-name="unbloatedtube-${version}-x86_64-windows"
+name="gputube-${version}-x86_64-windows"
 stage="$work/$name"
 
 mkdir -p "$stage/runtime/yt-dlp" "$stage/runtime/mpv" "$stage/runtime/ffmpeg" "$stage/runtime/deno" "$stage/licenses"
@@ -101,7 +101,7 @@ for license in COPYRIGHT LICENSE.GPL LICENSE.LGPL; do
   get "https://raw.githubusercontent.com/mpv-player/mpv/${mpv_commit}/${license}" "$stage/licenses/mpv-${license}"
 done
 
-cp "$exe" "$stage/unbloatedtube.exe"
+cp "$exe" "$stage/gputube.exe"
 cp "$repo/LICENSE" "$repo/README.md" "$repo/CHANGELOG.md" "$stage/"
 
 # Portable zip: the same files, for people who don't want an installer.
@@ -109,7 +109,7 @@ powershell.exe -NoProfile -Command "Compress-Archive -Force -Path '$(winpath "$s
 (cd "$out" && sha256sum "$name.zip" > "$name.zip.sha256")
 
 # Installer: shortcuts, uninstaller and the same private runtime folder.
-setup="unbloatedtube-${version}-setup-x86_64.exe"
+setup="gputube-${version}-setup-x86_64.exe"
 "$iscc" //DAppVersion="$version" //DStageDir="$(winpath "$stage")" //DOutputDir="$(winpath "$out")" "$(winpath "$here/installer.iss")"
 (cd "$out" && sha256sum "$setup" > "$setup.sha256")
 

@@ -37,10 +37,10 @@ jobs:
         id: pkg
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          name="unbloatedtube-${version}-x86_64-linux"
+          name="gputube-${version}-x86_64-linux"
           mkdir "$name"
-          strip -o "$name/unbloatedtube" target/release/unbloatedtube
-          cp LICENSE README.md CHANGELOG.md packaging/unbloatedtube.desktop packaging/unbloatedtube.svg "$name/"
+          strip -o "$name/gputube" target/release/gputube
+          cp LICENSE README.md CHANGELOG.md packaging/gputube.desktop packaging/gputube.svg "$name/"
           tar czf "$name.tar.gz" "$name"
           sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -65,7 +65,7 @@ jobs:
           # This version's section of the changelog is the release notes.
           awk -v v="## $VERSION " 'index($0, v) == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
           gh release create "$GITHUB_REF_NAME" "$ARCHIVE" "$ARCHIVE.sha256" \
-            --title "UnbloatedTube $VERSION" --notes-file notes.md
+            --title "GPUTube $VERSION" --notes-file notes.md
 
   appimage:
     # Turns the release binary into an AppImage (packaging/appimage/build.sh): the libraries it
@@ -102,10 +102,10 @@ jobs:
       - name: Check it
         # No library may be missing (RPATH and the system's), and the bundled tools must run.
         run: |
-          appimage=$(ls unbloatedtube-*-x86_64.AppImage)
+          appimage=$(ls gputube-*-x86_64.AppImage)
           chmod +x "$appimage"
           "./$appimage" --appimage-extract >/dev/null
-          ldd squashfs-root/usr/bin/unbloatedtube | grep -i "not found" && exit 1 || true
+          ldd squashfs-root/usr/bin/gputube | grep -i "not found" && exit 1 || true
           ldd squashfs-root/usr/lib/libmpv.so.* | grep -i "not found" && exit 1 || true
           squashfs-root/usr/helpers/yt-dlp --version
           squashfs-root/usr/helpers/deno --version | head -1
@@ -114,18 +114,19 @@ jobs:
         with:
           name: appimage
           path: |
-            unbloatedtube-*-x86_64.AppImage
-            unbloatedtube-*-x86_64.AppImage.sha256
+            gputube-*-x86_64.AppImage
+            gputube-*-x86_64.AppImage.sha256
 
       - name: Attach to the release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" unbloatedtube-*-x86_64.AppImage unbloatedtube-*-x86_64.AppImage.sha256
+        run: gh release upload "$GITHUB_REF_NAME" gputube-*-x86_64.AppImage gputube-*-x86_64.AppImage.sha256
 
   aur:
-    # Publishes the new release to the AUR (unbloatedtube-bin). Needs the AUR_SSH_KEY secret:
-    # the private half of an SSH key added to the AUR account. Without it this only prints a notice.
+    # Publishes the release to the AUR (gputube-bin) and moves unbloatedtube-bin over to it.
+    # Needs the AUR_SSH_KEY secret: the private half of a key added to the AUR account.
+    # Without it this only prints a notice.
     needs: linux-x86_64
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
@@ -143,6 +144,12 @@ jobs:
           ssh-keyscan -t ed25519,rsa aur.archlinux.org >> ~/.ssh/known_hosts
           export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes"
           packaging/aur/publish.sh "$GITHUB_REF_NAME"
+
+      - name: Move the old AUR package over
+        if: env.AUR_SSH_KEY != ''
+        run: |
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes"
+          packaging/aur/transitional-gputube.sh
 
       - name: Not configured
         if: env.AUR_SSH_KEY == ''
@@ -182,9 +189,9 @@ jobs:
         shell: bash
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          packaging/windows/stage.sh "$version" target/x86_64-pc-windows-msvc/release/unbloatedtube.exe
-          echo "archive=unbloatedtube-${version}-x86_64-windows.zip" >> "$GITHUB_OUTPUT"
-          echo "setup=unbloatedtube-${version}-setup-x86_64.exe" >> "$GITHUB_OUTPUT"
+          packaging/windows/stage.sh "$version" target/x86_64-pc-windows-msvc/release/gputube.exe
+          echo "archive=gputube-${version}-x86_64-windows.zip" >> "$GITHUB_OUTPUT"
+          echo "setup=gputube-${version}-setup-x86_64.exe" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:

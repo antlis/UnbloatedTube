@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     /// What Next / autoplay plays: the Up next queue first, then the list the video came from.
     pub fn next_video(&self) -> Option<Video> {
         self.up_next.first().cloned().or_else(|| self.neighbor(1))

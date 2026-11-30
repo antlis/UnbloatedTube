@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     /// Description of the current video, fetched on first view (and again after the video changes).
     pub(crate) fn render_description(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let id = self.current.as_ref().map(|v| v.id.clone());

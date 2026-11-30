@@ -22,7 +22,7 @@ pub(crate) fn apply_network(s: &Settings) -> Result<(), String> {
     Ok(())
 }
 
-impl Unbloated {
+impl GpuTube {
     pub(crate) fn toggle(&mut self, field: fn(&mut Settings) -> &mut bool, cx: &mut Context<Self>) {
         let on = field(&mut self.settings);
         *on = !*on;

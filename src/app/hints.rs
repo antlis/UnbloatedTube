@@ -1,7 +1,7 @@
 use super::*;
 
 /// A click target for `f` hints: where it is on screen and what clicking it does.
-pub(crate) type HintTarget = (GBounds<GPixels>, Rc<dyn Fn(&mut Unbloated, &mut Window, &mut Context<Unbloated>)>);
+pub(crate) type HintTarget = (GBounds<GPixels>, Rc<dyn Fn(&mut GpuTube, &mut Window, &mut Context<GpuTube>)>);
 
 #[derive(Clone)]
 pub(crate) struct HintReg {
@@ -13,14 +13,14 @@ pub(crate) trait OnClickHinted: StatefulInteractiveElement + ParentElement + Sty
     fn on_click_hinted(
         self,
         h: &HintReg,
-        cx: &mut Context<Unbloated>,
-        f: impl Fn(&mut Unbloated, &gpui::ClickEvent, &mut Window, &mut Context<Unbloated>) + 'static,
+        cx: &mut Context<GpuTube>,
+        f: impl Fn(&mut GpuTube, &gpui::ClickEvent, &mut Window, &mut Context<GpuTube>) + 'static,
     ) -> Self {
         let f = Rc::new(f);
         let click = f.clone();
         let el = self.on_click(cx.listener(move |this, ev, window, cx| click(this, ev, window, cx)));
         let targets = h.targets.clone();
-        let action: Rc<dyn Fn(&mut Unbloated, &mut Window, &mut Context<Unbloated>)> =
+        let action: Rc<dyn Fn(&mut GpuTube, &mut Window, &mut Context<GpuTube>)> =
             Rc::new(move |this, window, cx| f(this, &gpui::ClickEvent::default(), window, cx));
         el.relative().child(
             canvas(move |bounds, _, _| targets.borrow_mut().push((bounds, action.clone())), |_, _, _, _| {})

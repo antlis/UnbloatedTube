@@ -45,7 +45,7 @@ fn bundled(name: &str) -> Option<PathBuf> {
     #[cfg(not(windows))]
     {
         if name == "yt-dlp" {
-            std::env::var_os("UNBLOATED_BUNDLED_YTDLP")
+            std::env::var_os("GPUTUBE_BUNDLED_YTDLP")
                 .map(PathBuf::from)
                 .filter(|p| p.is_file())
         } else {
@@ -170,7 +170,7 @@ mod tests {
 
     #[test]
     fn finds_only_runnable_tools_on_path() {
-        let root = std::env::temp_dir().join(format!("unbloatedtube-tools-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("gputube-tools-{}", std::process::id()));
         let dir = root.join("bin");
         std::fs::create_dir_all(&dir).unwrap();
         let path = std::env::join_paths([&dir]).unwrap();

@@ -1,4 +1,4 @@
-# UnbloatedTube
+# GPUTube
 
 Lightweight, configurable YouTube desktop client: Rust + GPUI 0.2.2, mpv embedded via X11
 (`--wid`) for playback, yt-dlp for data, YouTube's InnerTube API for account actions.
@@ -16,9 +16,9 @@ every user-visible change).
 The map of the code, how it fits together and where new code goes: [ARCHITECTURE.md](ARCHITECTURE.md). In short:
 - `src/main.rs`: entry point only (command line, window). The rest is three layers; code uses the ones
   below it, never above (`platform` <- `backend` <- `app` / `ui`):
-  - `src/app/`: the GPUI app. `mod.rs` holds the state (`Unbloated`) and `tick`; one file per feature
+  - `src/app/`: the GPUI app. `mod.rs` holds the state (`GpuTube`) and `tick`; one file per feature
     (`playback`, `navigation`, `casting`, `browse`, `subscriptions`, `session`, `library`, `subtitles`,
-    `input`, `menus`, `layout`, `commands`, ...), each an `impl Unbloated` block that starts with
+    `input`, `menus`, `layout`, `commands`, ...), each an `impl GpuTube` block that starts with
     `use super::*;`. `app/view/` is the rendering (player, browser, settings, menus, overlays, info).
   - `src/ui/`: pieces that don't depend on the app's state: `theme.rs` (colours, `themed`), `tables.rs`
     (toggles and shortcut tables), `text_edit.rs`, `components.rs`, `icons.rs`, `textsel.rs`.
@@ -45,7 +45,7 @@ The map of the code, how it fits together and where new code goes: [ARCHITECTURE
 ## Releases
 - Semantic versioning. To release: move the changelog's entries under a new `## X.Y.Z - date`
   heading, bump `version` in Cargo.toml (and let Cargo.lock follow), commit "Release X.Y.Z",
-  then tag it: `git tag -a vX.Y.Z -m "unbloatedtube X.Y.Z"`. Push the tag only when asked.
+  then tag it: `git tag -a vX.Y.Z -m "gputube X.Y.Z"`. Push the tag only when asked.
 
 ## Conventions
 - Minimal, surgical changes; match the surrounding style and comment density.

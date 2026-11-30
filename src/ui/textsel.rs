@@ -4,11 +4,11 @@
 //! character under the pointer, a drag extends it past the block's own edges, and Ctrl+C
 //! copies what it covers.
 //!
-//! The selection is app state (`Unbloated::text_sel`), not element state: the block draws it
+//! The selection is app state (`GpuTube::text_sel`), not element state: the block draws it
 //! when it renders, the root window's mouse handlers follow the drag (they fire wherever the
 //! pointer goes, unlike a hitbox's), and Ctrl+C can reach it from the keyboard.
 
-use crate::Unbloated;
+use crate::GpuTube;
 use gpui::{
     div, prelude::*, App, Context, Div, HighlightStyle, InteractiveText, IntoElement, MouseDownEvent,
     MouseButton, Pixels, Point, SharedString, StyledText, TextLayout, UnderlineStyle,
@@ -75,7 +75,7 @@ impl TextSel {
 /// `text` with `links` in it clickable (each calling `on_link` with its index, as
 /// `InteractiveText` did), `marks` of the app's own drawn over it (a search match), and the
 /// selection drawn when it's `key`'s. Pressing on it starts a selection at the character under
-/// the pointer (see `main::Unbloated::text_sel`).
+/// the pointer (see `main::GpuTube::text_sel`).
 pub fn text(
     key: String,
     text: String,
@@ -83,7 +83,7 @@ pub fn text(
     marks: Vec<(Range<usize>, HighlightStyle)>,
     sel: Option<&TextSel>,
     on_link: impl Fn(usize, &mut App) + 'static,
-    cx: &mut Context<Unbloated>,
+    cx: &mut Context<GpuTube>,
 ) -> Div {
     let selected = sel.filter(|s| s.key == key).map(TextSel::range);
     // The selection's offsets come from the block's layout, which may hold less than `text`
@@ -116,7 +116,7 @@ pub fn text(
     div()
         .child(inner)
         // The press starts the selection; the root window's move/up handlers extend and end
-        // it, so a drag keeps going past this block's edges (see `main::Unbloated::render`).
+        // it, so a drag keeps going past this block's edges (see `main::GpuTube::render`).
         // The cursor is the caller's call: a transcript row would rather point than select.
         .on_mouse_down(
             MouseButton::Left,

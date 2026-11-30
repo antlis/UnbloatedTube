@@ -1,4 +1,4 @@
-"""A yt-dlp that stays running, for unbloatedtube (see src/backend/prefetch.rs).
+"""A yt-dlp that stays running, for gputube (see src/backend/prefetch.rs).
 
 Starting yt-dlp costs about a second before it does anything, mostly importing itself. This
 imports it once and forks for every request: the request names the arguments and carries the
@@ -49,13 +49,13 @@ def keep_player_work():
             try:
                 key = self._player_js_cache_key(player_url)
                 if key not in self._code_cache:
-                    code = self.cache.load("unbloatedtube-player", key)
+                    code = self.cache.load("gputube-player", key)
                     if isinstance(code, str) and code:
                         self._code_cache[key] = code
                         return code
                 code = load_player(self, video_id, player_url, fatal)
                 if code:
-                    self.cache.store("unbloatedtube-player", key, code)
+                    self.cache.store("gputube-player", key, code)
                 return code
             except Exception:
                 return load_player(self, video_id, player_url, fatal)

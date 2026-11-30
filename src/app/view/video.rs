@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     pub(crate) fn render_player(&mut self, cx: &mut Context<Self>) -> gpui::Div {
         let Some(video) = self.current.clone() else {
             return div().p_4().text_sm().text_color(themed(MUTED)).child("Pick a video on the left.");

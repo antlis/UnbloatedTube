@@ -3,9 +3,9 @@
 # on Ubuntu 22.04, glibc 2.35), with the libraries of the machine this runs on (Ubuntu 24.04, so
 # glibc 2.39 is needed to run it):
 #
-#   packaging/appimage/build.sh unbloatedtube-X.Y.Z-x86_64-linux.tar.gz
+#   packaging/appimage/build.sh gputube-X.Y.Z-x86_64-linux.tar.gz
 #
-# Writes unbloatedtube-X.Y.Z-x86_64.AppImage and its .sha256 into the current directory.
+# Writes gputube-X.Y.Z-x86_64.AppImage and its .sha256 into the current directory.
 # Needs curl, unzip, file, patchelf and libfuse2 (or FUSE-less: the tools run extracted), and
 # the libraries the binary links against, and libmpv2, installed, because linuxdeploy copies them from here.
 set -euo pipefail
@@ -19,8 +19,8 @@ cd "$work"
 
 # The release archive: the binary, the desktop entry and the icon.
 tar xzf "$archive"
-dir=$(find . -maxdepth 1 -type d -name 'unbloatedtube-*' | head -1)
-version=$(basename "$dir" | sed -E 's/^unbloatedtube-(.*)-x86_64-linux$/\1/')
+dir=$(find . -maxdepth 1 -type d -name 'gputube-*' | head -1)
+version=$(basename "$dir" | sed -E 's/^gputube-(.*)-x86_64-linux$/\1/')
 
 # Blank the AppImage marker: a host with binfmt_misc would hand these tools to a helper that is not
 # inside this build machine (or container). The runtime works without the marker (see check-clean.sh).
@@ -54,9 +54,9 @@ libmpv=$(ldconfig -p | awk '/libmpv\.so\.[0-9]+ / { print $NF; exit }')
 ./linuxdeploy --appimage-extract-and-run --appdir AppDir \
   --exclude-library 'libxkbcommon*' \
   --library "$libmpv" \
-  --executable "$dir/unbloatedtube" \
-  --desktop-file "$dir/unbloatedtube.desktop" \
-  --icon-file "$dir/unbloatedtube.svg" \
+  --executable "$dir/gputube" \
+  --desktop-file "$dir/gputube.desktop" \
+  --icon-file "$dir/gputube.svg" \
   --custom-apprun "$here/AppRun"
 # linuxdeploy leaves out libraries it assumes every desktop has (its excludelist), and libmpv needs
 # some a clean machine may lack (found by check-clean.sh): copy those and what they need.
@@ -78,7 +78,7 @@ mkdir -p AppDir/usr/helpers
 cp helpers/yt-dlp helpers/deno AppDir/usr/helpers/
 cp "$dir/LICENSE" AppDir/usr/share/doc-LICENSE 2>/dev/null || true
 
-name="unbloatedtube-$version-x86_64.AppImage"
+name="gputube-$version-x86_64.AppImage"
 ARCH=x86_64 ./appimagetool --appimage-extract-and-run --no-appstream AppDir "$name"
 cp "$name" "$out/"
 (cd "$out" && sha256sum "$name" > "$name.sha256")

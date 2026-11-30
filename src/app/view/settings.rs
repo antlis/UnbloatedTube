@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     /// Which SponsorBlock categories to skip (multi-select).
     pub(crate) fn segment_chips(&self, cx: &mut Context<Self>) -> gpui::Div {
         div()
@@ -425,7 +425,7 @@ impl Unbloated {
                     .flex()
                     .flex_col()
                     .gap_3()
-                    .child(div().text_2xl().text_color(themed(TEXT)).child("UnbloatedTube"))
+                    .child(div().text_2xl().text_color(themed(TEXT)).child("GPUTube"))
                     .child(div().text_sm().text_color(themed(MUTED)).child(
                         "Connect your YouTube account to see your subscriptions, playlists and history. The app never asks for a password: it uses your browser's own YouTube session.",
                     ))
@@ -634,7 +634,7 @@ impl Unbloated {
             })
             .when(self.settings.sponsorblock && player::sponsorblock_script().is_none(), |d| {
                 d.child(div().px_4().pt_1().text_xs().text_color(themed(ACCENT)).child(
-                    "SponsorBlock script not found: start the app from its nix-shell (sets UNBLOATED_SPONSORBLOCK).",
+                    "SponsorBlock script not found: start the app from its nix-shell (sets GPUTUBE_SPONSORBLOCK).",
                 ))
             })
             .when(self.shortcuts().iter().any(|(k, what)| matches(k, what)) || matches("Keyboard shortcuts", "keys"), |d| {
@@ -675,7 +675,7 @@ impl Unbloated {
                             .child(div().text_sm().text_color(themed(TEXT)).child("GitHub"))
                             .on_click_hinted(&self.hint_reg(), cx, |this, _, _, cx| this.open_url(REPO_URL, cx)),
                     )
-                    .child(div().text_xs().text_color(themed(MUTED)).child(format!("UnbloatedTube {}", env!("CARGO_PKG_VERSION")))),
+                    .child(div().text_xs().text_color(themed(MUTED)).child(format!("GPUTube {}", env!("CARGO_PKG_VERSION")))),
             )
             .into_any_element()
     }

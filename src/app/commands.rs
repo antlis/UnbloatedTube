@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     /// A command from the command line (see backend/cli.rs); the answer it prints.
     pub(crate) fn run_command(&mut self, command: cli::Command, window: &mut Window, cx: &mut Context<Self>) -> cli::Reply {
         use cli::Command::*;
@@ -103,7 +103,7 @@ impl Unbloated {
         (now, position)
     }
 
-    /// What `unbloatedtube status` prints.
+    /// What `gputube status` prints.
     pub(crate) fn status_line(&self) -> String {
         let (title, state, position, duration, target) = match &self.casting {
             Some(c) => match c.status.as_ref().filter(|s| s.playing) {

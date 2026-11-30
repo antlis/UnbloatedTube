@@ -37,7 +37,7 @@ fn update_once(bundled: &Path, dir: &Path, name: &str) -> std::io::Result<()> {
     Ok(())
 }
 
-/// In the AppImage (`AppRun` names its yt-dlp in `UNBLOATED_BUNDLED_YTDLP`) or a Windows install
+/// In the AppImage (`AppRun` names its yt-dlp in `GPUTUBE_BUNDLED_YTDLP`) or a Windows install
 /// (`runtime/yt-dlp/`), with ours being the one that gets used: keep the data-folder copy current.
 /// On Linux a yt-dlp of the user's wins on `PATH`, so there is nothing to do then.
 pub fn keep_fresh() {

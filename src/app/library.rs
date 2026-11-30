@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     /// Save `video` with yt-dlp in the background, using the player's quality settings.
     pub(crate) fn download(&mut self, video: Video, cx: &mut Context<Self>) {
         let home = dirs::home_dir().unwrap_or_default();

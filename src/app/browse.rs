@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     /// Stream a yt-dlp listing into `slot` in the background. New entries appear as they arrive,
     /// unless the slot already shows a list (cached or a refresh), which stays until the new one
     /// is complete. With `cache` (a file name), the finished list is saved and shown instantly

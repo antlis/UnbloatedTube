@@ -1,4 +1,4 @@
-//! UnbloatedTube: a lightweight, configurable YouTube desktop client (GPUI, embedded mpv, yt-dlp).
+//! GPUTube: a lightweight, configurable YouTube desktop client (GPUI, embedded mpv, yt-dlp).
 
 mod app;
 mod backend;
@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use gpui::{App, Application, Bounds, TitlebarOptions, WindowBounds, WindowOptions, prelude::*, px, size};
 
-use app::Unbloated;
+use app::GpuTube;
 use backend::{account, cli, prefetch, store, yt, ytdlp_update};
 use platform::mpris;
 use ui::icons;
@@ -22,7 +22,7 @@ fn finish(reply: cli::Reply) -> ! {
             std::process::exit(0)
         }
         Err(error) => {
-            eprintln!("unbloatedtube: {error}");
+            eprintln!("gputube: {error}");
             std::process::exit(1)
         }
     }
@@ -39,7 +39,7 @@ fn main() {
         Ok(cli::Parsed::Run(command)) => match cli::send(&command) {
             Ok(reply) => finish(reply),
             Err(_) => {
-                eprintln!("unbloatedtube: not running");
+                eprintln!("gputube: not running");
                 std::process::exit(1);
             }
         },
@@ -57,7 +57,7 @@ fn main() {
         },
         Ok(cli::Parsed::Launch(None)) => None,
         Err(message) => {
-            eprintln!("unbloatedtube: {message}");
+            eprintln!("gputube: {message}");
             std::process::exit(2);
         }
     };
@@ -78,11 +78,11 @@ fn main() {
         let window = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
-                app_id: Some("unbloatedtube".into()),
-                titlebar: Some(TitlebarOptions { title: Some("UnbloatedTube".into()), ..Default::default() }),
+                app_id: Some("gputube".into()),
+                titlebar: Some(TitlebarOptions { title: Some("GPUTube".into()), ..Default::default() }),
                 ..Default::default()
             },
-            |window, cx| cx.new(|cx| Unbloated::new(window, cx)),
+            |window, cx| cx.new(|cx| GpuTube::new(window, cx)),
         )
         .unwrap();
         // The link or command the app was started with.

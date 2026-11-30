@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to unbloated-youtube. Newest first.
+All notable changes to GPUTube. Newest first.
 Versions follow [Semantic Versioning](https://semver.org): while below 1.0, a minor bump (0.2.0)
 may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
 
@@ -9,9 +9,17 @@ may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
 ### Added
 - A startup check shows a banner when `yt-dlp` (or `mpv` on Windows) is missing, with an install
   hint. A missing `deno` is called out as optional.
-- Windows releases now include a single `unbloatedtube-X.Y.Z-setup-x86_64.exe` installer with mpv,
+- Windows releases now include a single `gputube-X.Y.Z-setup-x86_64.exe` installer with mpv,
   yt-dlp, ffmpeg and deno inside. The portable zip carries the same runtime. The app finds these
   private copies first and keeps its yt-dlp copy current in the user's data folder.
+
+### Changed
+- **Renamed to GPUTube.** The repository is `antlis/gputube` (old links redirect), the command and
+  Cargo package are `gputube`, the AUR package is `gputube-bin`, and release files use the
+  `gputube-` prefix. `ubt`, `unbloatedtube` and `unbloated-youtube` remain as command links, the
+  Nix flake keeps its old outputs, and settings, history, downloads and caches move from
+  `~/.config/unbloatedtube` (and the data and cache folders) to `…/gputube` on first start. The
+  `unbloatedtube-bin` AUR package becomes transitional and depends on `gputube-bin`.
 
 ## 0.48.1 - 2026-11-29
 

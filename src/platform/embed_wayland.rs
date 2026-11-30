@@ -54,7 +54,7 @@ const EGL_OPENGL_ES_API: u32 = 0x30A0;
 const EGL_OPENGL_API: u32 = 0x30A2;
 
 fn debug() -> bool {
-    std::env::var_os("UNBLOATED_WAYLAND_DEBUG").is_some()
+    std::env::var_os("GPUTUBE_WAYLAND_DEBUG").is_some()
 }
 
 /// The few EGL and libwayland-egl functions needed.
@@ -244,7 +244,7 @@ pub struct WaylandVideo {
 impl WaylandVideo {
     /// `display` and `surface`: the `wl_display` and `wl_surface` of the app's window (gpui).
     pub fn new(display: usize, surface: usize) -> Option<Self> {
-        Self::create(display, surface).map_err(|e| eprintln!("unbloatedtube: Wayland video: {e}")).ok()
+        Self::create(display, surface).map_err(|e| eprintln!("gputube: Wayland video: {e}")).ok()
     }
 
     fn create(display: usize, surface: usize) -> Result<Self, String> {
@@ -453,7 +453,7 @@ fn render_loop(owned: Owned, rx: Receiver<Msg>, tx: Sender<Msg>, host: Arc<Host>
             match (playing, lib) {
                 (Some(p), Some(lib)) => {
                     if let Err(e) = lib.render(p.render, view.w, view.h) {
-                        eprintln!("unbloatedtube: {e}");
+                        eprintln!("gputube: {e}");
                     }
                 }
                 _ => {
@@ -492,7 +492,7 @@ fn render_loop(owned: Owned, rx: Receiver<Msg>, tx: Sender<Msg>, host: Arc<Host>
                     let handle = l.create()?;
                     for (name, value) in &options {
                         if let Err(e) = l.set_option(handle, name, value) {
-                            eprintln!("unbloatedtube: mpv option {e}");
+                            eprintln!("gputube: mpv option {e}");
                         }
                     }
                     l.set_option(handle, "vo", "libmpv")?;

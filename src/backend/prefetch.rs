@@ -31,12 +31,12 @@ use crate::backend::yt;
 use crate::platform::{self, ipc};
 
 /// Set in the environment of whatever runs this program as yt-dlp (see `run_shim`).
-pub const ENV: &str = "UNBLOATED_YTDL_SHIM";
+pub const ENV: &str = "GPUTUBE_YTDL_SHIM";
 /// Where the helper listens, for the same.
-pub const SOCK_ENV: &str = "UNBLOATED_YTDL_SOCK";
+pub const SOCK_ENV: &str = "GPUTUBE_YTDL_SOCK";
 /// Set for mpv while the app's proxy is in use: stream links go to it as http:// (see
 /// `proxy::relay_url`).
-pub const RELAY_ENV: &str = "UNBLOATED_YTDL_RELAY";
+pub const RELAY_ENV: &str = "GPUTUBE_YTDL_RELAY";
 
 /// How long an answer is used; the stream links in it last hours.
 /// YouTube's signed URLs often expire sooner (6-12h); 20 min avoids most 403s.
@@ -77,7 +77,7 @@ fn fresh(path: &Path) -> bool {
 
 /// Where this app's helper listens (its process id keeps instances apart).
 fn socket_path() -> PathBuf {
-    platform::paths::runtime_dir().join(format!("unbloatedtube-ytdl-{}.sock", std::process::id()))
+    platform::paths::runtime_dir().join(format!("gputube-ytdl-{}.sock", std::process::id()))
 }
 
 /// What to give a program that should run yt-dlp through this one (mpv, `ytdlp`).
@@ -197,7 +197,7 @@ pub fn sweep() {
     // player version, and YouTube moves to a new one every week or so.
     if let Some(ytdlp_cache) = dirs::cache_dir().map(|d| d.join("yt-dlp")) {
         let old = |p: &Path| p.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|age| age > Duration::from_secs(14 * 86400));
-        let kept = [("unbloatedtube-player", ""), ("challenge-solver", "player")];
+        let kept = [("gputube-player", ""), ("challenge-solver", "player")];
         for (section, prefix) in kept {
             for entry in std::fs::read_dir(ytdlp_cache.join(section)).into_iter().flatten().flatten() {
                 if entry.file_name().to_string_lossy().starts_with(prefix) && old(&entry.path()) {
@@ -207,7 +207,7 @@ pub fn sweep() {
         }
     }
     // A helper socket whose app is gone (killed, so never cleaned up).
-    ipc::remove_stale_sockets(&platform::paths::runtime_dir(), "unbloatedtube-ytdl-");
+    ipc::remove_stale_sockets(&platform::paths::runtime_dir(), "gputube-ytdl-");
 }
 
 /// The python interpreter and the script of the installed yt-dlp, found by following its
@@ -455,7 +455,7 @@ pub fn run_shim() -> ! {
         }
     }
     if code == 127 {
-        eprintln!("unbloatedtube: cannot run yt-dlp");
+        eprintln!("gputube: cannot run yt-dlp");
     }
     log("full lookup");
     done(code)

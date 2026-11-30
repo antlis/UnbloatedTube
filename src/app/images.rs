@@ -3,7 +3,7 @@ use super::*;
 /// How many of a video's storyboard sheets are downloaded when it starts (see `storyboard`).
 const MAX_SHEETS: usize = 60;
 
-impl Unbloated {
+impl GpuTube {
     /// DeArrow's title and thumbnail for a video, when either is turned on: asked once, the first
     /// time a row or the player shows the video (like thumbnails, only for what is on screen).
     pub(crate) fn dearrow(&mut self, id: &str, cx: &mut Context<Self>) -> Option<dearrow::Branding> {

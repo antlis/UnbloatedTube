@@ -1,6 +1,6 @@
 use super::*;
 
-pub(crate) fn divider(id: &'static str, split: Split, cx: &mut Context<Unbloated>) -> Stateful<gpui::Div> {
+pub(crate) fn divider(id: &'static str, split: Split, cx: &mut Context<GpuTube>) -> Stateful<gpui::Div> {
     let bar = div().id(id).flex_none().bg(themed(BORDER)).hover(|d| d.bg(themed(MUTED)));
     let bar = match split {
         Split::Columns => bar.w(px(5.)).h_full().cursor(CursorStyle::ResizeLeftRight),

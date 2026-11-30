@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     /// The subtitle languages to look for: the setting, or the system language ("en" if unknown).
     pub(crate) fn sub_langs(&self) -> String {
         let setting = self.settings.sub_lang.trim();

@@ -15,6 +15,6 @@ pkgs.mkShell rec {
   # The unwrapped mpv uses the yt-dlp below (the wrapped one bundles its own).
   packages = [ unstable.yt-dlp unstable.deno unstable.mpv-unwrapped ];
   # Optional SponsorBlock support (Settings → Player), loaded into mpv as a script.
-  UNBLOATED_SPONSORBLOCK = "${pkgs.mpvScripts.sponsorblock-minimal}/share/mpv/scripts/sponsorblock_minimal.lua";
+  GPUTUBE_SPONSORBLOCK = "${pkgs.mpvScripts.sponsorblock-minimal}/share/mpv/scripts/sponsorblock_minimal.lua";
   LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath buildInputs;
 }

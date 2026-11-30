@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     /// Cast a playlist without opening it: its first 2000 videos are listed, then sent in chunks.
     pub(crate) fn cast_playlist(&mut self, group: Group, target: String, cx: &mut Context<Self>) {
         self.playlist_menu = None;
@@ -171,7 +171,7 @@ impl Unbloated {
         let (cfg, id) = (self.cfg.clone(), id.to_string());
         blocking::unblock(move || {
                 if let Err(e) = yt::mark_watched(&cfg, &id) {
-                    eprintln!("unbloatedtube: couldn't add {id} to the history: {e}");
+                    eprintln!("gputube: couldn't add {id} to the history: {e}");
                 }
             })
             .detach();

@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     /// Move the video into / out of its own always-on-top window (restarts mpv in place).
     /// Right click → Play in separate window: the video in an mpv window of its own, from where
     /// you left it; the app's player keeps what it plays.
@@ -176,7 +176,7 @@ impl Unbloated {
         if self.embed.is_none() {
             self.embed = Embed::new().map(|e| Rc::new(RefCell::new(e)));
             if self.embed.is_none() {
-                eprintln!("unbloatedtube: can't embed video (not X11?), using a separate mpv window");
+                eprintln!("gputube: can't embed video (not X11?), using a separate mpv window");
             }
         }
         // Wayland: mpv runs in this process and draws into the app's own surface.
@@ -442,7 +442,7 @@ impl Unbloated {
     }
 
     /// Load the last-watched video paused, so Resume starts instantly. Only when it can play
-    /// inside unbloatedtube; our X11 window may need a few ticks to show up in the WM's client list.
+    /// inside gputube; our X11 window may need a few ticks to show up in the WM's client list.
     pub(crate) fn preload(&mut self, cx: &mut Context<Self>) {
         if self.preloaded || self.player.alive() {
             self.preloaded = true;

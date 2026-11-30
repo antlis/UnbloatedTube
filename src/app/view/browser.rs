@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     /// Search mode with nothing searched yet (or the field cleared): recent queries.
     pub(crate) fn render_recent_searches(&self, cx: &mut Context<Self>) -> AnyElement {
         if self.recent_searches.is_empty() {

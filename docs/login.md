@@ -13,7 +13,7 @@ are accepted) and press **Import**. The app keeps its own private copy. **Log ou
 copy; for a `config.toml` login it comments those lines out instead (uncomment them to return).
 
 Reading a browser's cookies takes a few seconds, so the app keeps the last read for the next
-start, for up to 12 hours: in `$XDG_RUNTIME_DIR/unbloatedtube-cookies.txt` (a private folder
+start, for up to 12 hours: in `$XDG_RUNTIME_DIR/gputube-cookies.txt` (a private folder
 of your login session, emptied when it ends), readable only by you. When YouTube no longer
 accepts them, whether the kept ones or the ones a running app started with, the app reads the
 browser again, once; logging out or changing the login deletes the kept ones. A running app
@@ -82,7 +82,7 @@ new mix per refresh, cached); a random video of it waits in the player, not play
 and channels work without an account; groups, searches and resume positions are kept locally.
 Right after the first Connect, the latest video of your YouTube history waits there instead.
 
-A `~/.config/unbloatedtube/config.toml` login still works and wins over the app's choice:
+A `~/.config/gputube/config.toml` login still works and wins over the app's choice:
 
 ```toml
 cookies_from_browser = "brave+gnomekeyring"   # yt-dlp syntax: "firefox", "chromium", …

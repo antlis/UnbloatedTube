@@ -1,6 +1,6 @@
 # Architecture
 
-UnbloatedTube is one native process: a GPUI window, an mpv drawing into a child window of it,
+GPUTube is one native process: a GPUI window, an mpv drawing into a child window of it,
 and yt-dlp and YouTube's InnerTube API for data. This file is the map of the code; [docs/features.md](docs/features.md)
 describes the features.
 
@@ -22,7 +22,7 @@ Wayland host and media keys, so the rest of the app is shared.
 | Path | Role |
 | --- | --- |
 | `main.rs` | Entry point: the command line and the window. Everything else is in the three modules below. |
-| `app/` | The GPUI app. `mod.rs` holds its state (`Unbloated`) and the per-tick loop; one file per feature: `playback`, `navigation` (Next, back / forward), `casting`, `browse` (tabs, lists, search, links), `subscriptions` (flags, groups, notifications), `session` (login, like, save, Watch later), `library` (downloads), `subtitles`, `video_info`, `input` (shortcuts, Vim mode, hint mode), `menus`, `layout`, `images`, `settings`, `commands` (command line and media-key requests). `app/view/` is the rendering: the player, lists, settings, menus, overlays, description / transcript / comments. |
+| `app/` | The GPUI app. `mod.rs` holds its state (`GpuTube`) and the per-tick loop; one file per feature: `playback`, `navigation` (Next, back / forward), `casting`, `browse` (tabs, lists, search, links), `subscriptions` (flags, groups, notifications), `session` (login, like, save, Watch later), `library` (downloads), `subtitles`, `video_info`, `input` (shortcuts, Vim mode, hint mode), `menus`, `layout`, `images`, `settings`, `commands` (command line and media-key requests). `app/view/` is the rendering: the player, lists, settings, menus, overlays, description / transcript / comments. |
 | `ui/` | Pieces that don't depend on the app's state: theme colours and the tables of toggles and shortcuts, text editing, small widgets (tooltips, skeletons, icon buttons), `icons.rs` (single-colour SVG icons compiled into the binary) and `textsel.rs` (selecting text with the mouse). |
 | `backend/yt.rs` | Lists: the subscriptions feed, playlists, recommendations, search, channel tabs and the subscribed-channels list come from `account.rs` (InnerTube) page by page, with `yt-dlp --flat-playlist -j` as the fallback, streamed line by line. Also downloads. History comes from `account.rs`, with `:ythistory` as the fallback. |
 | `backend/account.rs` | Account actions and the watch history (with Shorts and each entry's day, which yt-dlp's `:ythistory` lacks) through YouTube's internal InnerTube API, authenticated like the web app: browser cookies plus a `SAPISIDHASH` header. Cookies stay in memory. |
@@ -30,22 +30,22 @@ Wayland host and media keys, so the rest of the app is shared.
 | `backend/player.rs` | One long-lived mpv process, controlled over its JSON IPC socket; builds mpv options from settings; restarts mpv only when options change. |
 | `backend/store.rs` | `config.toml`, `settings.json`, watch history with resume positions, seen videos, groups, cached lists. |
 | `backend/thumbs.rs` | Downloads and caches thumbnails and avatars (and the storyboard sheets). |
-| `backend/storyboard.rs` | The seek bar's preview pictures: reads YouTube's storyboards (sheets of small frames) from the lookup the yt-dlp shim kept, says which frame shows a moment, and turns downloaded sheets into raw pixels (`cache/sb-raw/`) that mpv's own controls (`controls.lua`, via `overlay-add` and the `user-data/unbloated/storyboard` property) draw above the bar. The bar under the video draws them in GPUI instead. |
+| `backend/storyboard.rs` | The seek bar's preview pictures: reads YouTube's storyboards (sheets of small frames) from the lookup the yt-dlp shim kept, says which frame shows a moment, and turns downloaded sheets into raw pixels (`cache/sb-raw/`) that mpv's own controls (`controls.lua`, via `overlay-add` and the `user-data/gputube/storyboard` property) draw above the bar. The bar under the video draws them in GPUI instead. |
 | `backend/proxy.rs` | The local proxy behind Settings → Network: Bypass (the TLS ClientHello split into two records and/or two TCP segments, inside the server name) or an upstream SOCKS5/HTTP proxy; local addresses direct. mpv's stream links come to it as http:// and it makes the TLS connection (OpenSSL). |
 | `backend/prefetch.rs` | Looks videos up before they are played and keeps the answers; mpv's (and the app's own) yt-dlp calls go through this program, which answers from them or runs yt-dlp, by a Python helper that stays running when it can. Unix by design (file descriptors, locks). |
 | `backend/cast.rs`, `backend/cli.rs`, `backend/dearrow.rs`, `backend/links.rs`, `backend/http.rs` | Cast receivers (a command or the bot's remote API); the command line and its socket; DeArrow titles and thumbnails; clickable parts of text; the one shared HTTP client. |
 | `platform/` | The operating system's side: `embed.rs` creates an X11 child window inside the app's window for `mpv --wid` and keeps it over the player area, and `embed_wayland.rs` with `libmpv.rs` does the same job under Wayland (mpv as a library, drawn into a subsurface); `mpris.rs` is the media keys over D-Bus; `ipc.rs` (local sockets), `process.rs` (mpv dies with the app, own executable), `paths.rs`, `fs.rs` (private files, locks) and `desktop.rs` (open a link, default browser). This is where a port to another system starts. |
 
 `main.rs` also holds the two pieces that run before any window exists: the command line
-(`unbloatedtube <link>` and the control commands, sent to a running instance over a socket) and
+(`gputube <link>` and the control commands, sent to a running instance over a socket) and
 the yt-dlp shim mode (see *The yt-dlp shim*).
 
 ## How the app is put together
 
-**One state struct, many files.** `Unbloated` (`app/mod.rs`) owns all state: lists, the player,
-settings, menus, text fields. Its behaviour is spread over `impl Unbloated` blocks, one file per
+**One state struct, many files.** `GpuTube` (`app/mod.rs`) owns all state: lists, the player,
+settings, menus, text fields. Its behaviour is spread over `impl GpuTube` blocks, one file per
 feature under `app/`; each starts with `use super::*;`, so it sees the imports of `app/mod.rs`.
-The drawing is more `impl Unbloated` blocks in `app/view/`. Items one file defines for another
+The drawing is more `impl GpuTube` blocks in `app/view/`. Items one file defines for another
 are `pub(crate)`; fields of the state struct stay private to `app/`.
 
 **Nothing blocks the UI thread.** A request is started from a handler with
@@ -82,7 +82,7 @@ the hint keys then run the same handlers. The tables of toggles and shortcuts ar
 `backend/prefetch.rs`. Looking a video up with yt-dlp takes seconds, so:
 - the app runs the lookup ahead of time (the row under the pointer, the first rows of a list, the
   next video) and keeps the answer for a while;
-- mpv, and the app's own yt-dlp calls, run *this program* as their yt-dlp (`UNBLOATED_YTDL_SHIM`
+- mpv, and the app's own yt-dlp calls, run *this program* as their yt-dlp (`GPUTUBE_YTDL_SHIM`
   in the environment, handled first thing in `main`): it answers from a kept answer, or runs the
   request, with the manifests skipped for an ordinary finished video (never for a live one);
 - when the installed yt-dlp is a Python script, a helper (`ytdl_helper.py`) keeps it loaded and

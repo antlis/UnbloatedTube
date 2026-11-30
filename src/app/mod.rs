@@ -1,4 +1,4 @@
-//! The application: its state (`Unbloated`), its behaviour in one file per feature, and the views.
+//! The application: its state (`GpuTube`), its behaviour in one file per feature, and the views.
 
 use crate::backend::account::{Account, Me, VideoStatus};
 use crate::backend::auth::{Auth, BROWSERS};
@@ -51,7 +51,7 @@ pub(crate) use subscriptions::*;
 pub(crate) use settings::*;
 pub(crate) use hints::*;
 
-pub(crate) struct Unbloated {
+pub(crate) struct GpuTube {
     pub(crate) cfg: Arc<Config>,
     pub(crate) settings: Settings,
     pub(crate) dragging: Option<Split>,
@@ -264,7 +264,7 @@ pub(crate) struct Unbloated {
     pub(crate) fullscreen: bool,
     /// A video was requested and mpv hasn't started playing it yet.
     pub(crate) loading: bool,
-    /// When the current video was handed to mpv (for `UNBLOATEDTUBE_TIMING`).
+    /// When the current video was handed to mpv (for `GPUTUBE_TIMING`).
     pub(crate) load_started: Instant,
     /// Since when the playing video hasn't moved, and from where (see `watch_stall`).
     pub(crate) stall: Option<(Instant, f64)>,
@@ -318,7 +318,7 @@ pub(crate) struct Unbloated {
     pub(crate) _poll: Task<()>,
 }
 
-impl Unbloated {
+impl GpuTube {
     pub(crate) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let history = History::load();
         // Back goes through what was watched before (the newest, the last played, is where we start).
@@ -327,7 +327,7 @@ impl Unbloated {
         let settings = Settings::load();
         // Before anything goes out: lists, thumbnails and mpv follow Settings → Network.
         if let Err(e) = apply_network(&settings) {
-            eprintln!("unbloatedtube: {e}");
+            eprintln!("gputube: {e}");
         }
         let cfg = Arc::new(Config::load());
         let volume = settings.volume;

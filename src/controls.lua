@@ -1,9 +1,9 @@
--- Hover controls for unbloatedtube's embedded player, drawn by mpv itself (the video is a
+-- Hover controls for gputube's embedded player, drawn by mpv itself (the video is a
 -- separate native window, so the app can't draw over it). Moving the pointer over the video
 -- shows a bar like YouTube's: a seek line, then play/pause, previous/next, mute + volume and the
 -- time on the left, and -10 s/+10 s, subtitles, speed, picture-in-picture and fullscreen on the
 -- right. It hides after a moment. What only the app can do (previous/next video, subtitles, speed,
--- picture-in-picture) is passed to it through the user-data/unbloated/action property.
+-- picture-in-picture) is passed to it through the user-data/gputube/action property.
 -- Clicks elsewhere on the video keep their meaning: one click pauses, a double click toggles
 -- fullscreen.
 local mp = require 'mp'
@@ -11,7 +11,7 @@ local options = require 'mp.options'
 local utils = require 'mp.utils'
 
 local opts = { accent = "454EFF", cc = true } -- accent: ASS colour, BBGGRR; cc: the subtitles button
-options.read_options(opts, "unbloated-controls")
+options.read_options(opts, "gputube-controls")
 
 local overlay = mp.create_osd_overlay("ass-events")
 local visible = false
@@ -27,10 +27,10 @@ local DROP = { "back10", "fwd10", "pip", "cc", "prev", "speed", "time", "vol" }
 local function i(v) return math.floor(v + 0.5) end
 
 -- The pictures of the video for the seek line (see src/backend/storyboard.rs): the app hands over
--- where the converted sheets are in the user-data/unbloated/storyboard property.
+-- where the converted sheets are in the user-data/gputube/storyboard property.
 local sb
 local picture_shown = false
-mp.observe_property("user-data/unbloated/storyboard", "native", function(_, v)
+mp.observe_property("user-data/gputube/storyboard", "native", function(_, v)
     sb = nil
     if type(v) == "string" and v ~= "" then sb = utils.parse_json(v) end
 end)
@@ -319,9 +319,9 @@ end
 mp.add_periodic_timer(0.25, function() if visible then render() end end)
 
 local function on_bar(x, y) return visible and layout() and inside(L.panel, x, y) end
-local function ask_app(what) mp.set_property("user-data/unbloated/action", what) end
+local function ask_app(what) mp.set_property("user-data/gputube/action", what) end
 
-mp.add_forced_key_binding("MBTN_LEFT", "unbloated-click", function()
+mp.add_forced_key_binding("MBTN_LEFT", "gputube-click", function()
     local x, y = mp.get_mouse_pos()
     if not on_bar(x, y) then
         mp.commandv("cycle", "pause")
@@ -356,12 +356,12 @@ mp.add_forced_key_binding("MBTN_LEFT", "unbloated-click", function()
 end)
 
 -- Right click: the app opens its video menu where the pointer is (x y in this window's pixels).
-mp.add_forced_key_binding("MBTN_RIGHT", "unbloated-menu", function()
+mp.add_forced_key_binding("MBTN_RIGHT", "gputube-menu", function()
   local x, y = mp.get_mouse_pos()
   ask_app(string.format("menu %d %d", x, y))
 end)
 
-mp.add_forced_key_binding("MBTN_LEFT_DBL", "unbloated-dblclick", function()
+mp.add_forced_key_binding("MBTN_LEFT_DBL", "gputube-dblclick", function()
     local x, y = mp.get_mouse_pos()
     if not on_bar(x, y) then mp.commandv("cycle", "fullscreen") end
 end)

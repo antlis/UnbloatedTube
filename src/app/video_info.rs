@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     /// Description tab is on and there is a video to show it for.
     pub(crate) fn description_on(&self) -> bool {
         self.settings.description && self.current.is_some()

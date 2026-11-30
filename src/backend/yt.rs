@@ -260,13 +260,13 @@ fn videos(cfg: &Config, target: &str, limit: usize, on: &mut dyn FnMut(Video)) -
     r
 }
 
-/// `UNBLOATEDTUBE_TIMING=1`: log how long each list took and which way it came, on stderr.
+/// `GPUTUBE_TIMING=1`: log how long each list took and which way it came, on stderr.
 /// The yt-dlp runs mpv starts write to the app's stderr too (`TIMING_TO`).
 pub fn timing(what: &str, start: std::time::Instant) {
     if !timing_on() {
         return;
     }
-    let line = format!("unbloatedtube: {what}: {} ms\n", start.elapsed().as_millis());
+    let line = format!("gputube: {what}: {} ms\n", start.elapsed().as_millis());
     let open = |path: std::ffi::OsString| std::fs::OpenOptions::new().append(true).create(true).open(path).ok();
     // A run the app can't be reached from (mpv's, if /proc says no) notes it in the cache folder.
     let fallback = || open(crate::backend::store::cache_dir().join("timing.log").into());
@@ -282,10 +282,10 @@ pub fn timing(what: &str, start: std::time::Instant) {
     }
 }
 
-pub const TIMING_TO: &str = "UNBLOATEDTUBE_TIMING_TO";
+pub const TIMING_TO: &str = "GPUTUBE_TIMING_TO";
 
 pub fn timing_on() -> bool {
-    static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var_os("UNBLOATEDTUBE_TIMING").is_some_and(|v| v != "0"));
+    static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var_os("GPUTUBE_TIMING").is_some_and(|v| v != "0"));
     *ON
 }
 

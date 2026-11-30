@@ -1,6 +1,6 @@
 use super::*;
 
-impl Unbloated {
+impl GpuTube {
     /// An account list failed like a login that stopped working (expired cookies, a browser
     /// profile that is gone): show it in Settings → Account, where Try again / Choose another
     /// browser are, instead of leaving only failed lists.

@@ -105,12 +105,12 @@ pub(crate) fn remove_stale_sockets(_: &Path, _: &str) {}
 /// mpv's IPC endpoint: a socket file on Unix, a named pipe on Windows.
 #[cfg(unix)]
 pub(crate) fn mpv_path(dir: &Path, pid: u32) -> std::path::PathBuf {
-    dir.join(format!("unbloatedtube-mpv-{pid}.sock"))
+    dir.join(format!("gputube-mpv-{pid}.sock"))
 }
 
 #[cfg(not(unix))]
 pub(crate) fn mpv_path(_: &Path, pid: u32) -> std::path::PathBuf {
-    std::path::PathBuf::from(format!(r"\\.\pipe\unbloatedtube-mpv-{pid}"))
+    std::path::PathBuf::from(format!(r"\\.\pipe\gputube-mpv-{pid}"))
 }
 
 /// Send `payload` and the file descriptors over a socket in one message.
@@ -152,6 +152,6 @@ mod tests {
 
     #[test]
     fn mpv_uses_a_named_pipe() {
-        assert_eq!(mpv_path(Path::new("unused"), 42), PathBuf::from(r"\\.\pipe\unbloatedtube-mpv-42"));
+        assert_eq!(mpv_path(Path::new("unused"), 42), PathBuf::from(r"\\.\pipe\gputube-mpv-42"));
     }
 }

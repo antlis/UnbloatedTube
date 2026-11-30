@@ -1,7 +1,7 @@
 Third-party notices for the Windows distribution
 ================================================
 
-UnbloatedTube itself is licensed under the GNU Affero General Public License v3; see `LICENSE`.
+GPUTube itself is licensed under the GNU Affero General Public License v3; see `LICENSE`.
 
 The installer also carries these programs in `runtime\`. They are separate executables, started by
 the app, and keep their own licenses:

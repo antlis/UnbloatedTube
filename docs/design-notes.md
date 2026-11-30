@@ -3,7 +3,7 @@
 Why the app is built the way it is. The map of the code (layers, modules, where new code goes) is [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 ```
-┌────────────────────────── unbloatedtube (one process) ───────────────────────────┐
+┌────────────────────────── gputube (one process) ───────────────────────────┐
 │  app/ + ui/ — GPUI: views, state, keyboard, settings, Vim mode, hint mode        │
 │     │  background threads                                                        │
 │     ▼                                                                            │
@@ -39,7 +39,7 @@ The layers, every module, how the app is put together and where new code goes ar
 - **Blocking work on its own threads.** yt-dlp runs, file I/O and HTTP requests run on a thread
   pool meant for blocking calls, so they never hold up GPUI's few background threads (which also
   carry the mpv polling).
-- **Timing log.** `UNBLOATEDTUBE_TIMING=1 unbloatedtube` prints on stderr how long each list
+- **Timing log.** `GPUTUBE_TIMING=1 gputube` prints on stderr how long each list
   took, which way it came (InnerTube or yt-dlp) and how long a video took to start.
 - **Streaming lists.** yt-dlp prints one JSON object per entry; the UI shows entries every
   150 ms while the rest loads. A cached copy of each list is shown immediately on revisit.
@@ -55,7 +55,7 @@ The layers, every module, how the app is put together and where new code goes ar
   rests on for a moment, for the Vim cursor, for the first rows of the list on screen, for the
   head of Up next and for the video Next would play, and keeps the answer for an hour in the
   cache folder (`ytdl/`). mpv is told to use this program as its yt-dlp (`ytdl_hook-ytdl_path`,
-  with `UNBLOATED_YTDL_SHIM` set in its environment), and so are the app's own list, search,
+  with `GPUTUBE_YTDL_SHIM` set in its environment), and so are the app's own list, search,
   comment and subtitle requests. It prints the kept answer, sends the watched ping in the
   background, or runs the request. Chapters, titles, subtitles and SponsorBlock go through mpv as
   before. Settings → Player → "Load videos ahead" turns the lookups off.

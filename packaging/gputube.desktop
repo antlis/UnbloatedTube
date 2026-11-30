@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=UnbloatedTube
+Name=GPUTube
 GenericName=YouTube client
 Comment=Lightweight, configurable YouTube desktop client
-Exec=unbloatedtube
-Icon=unbloatedtube
+Exec=gputube
+Icon=gputube
 Terminal=false
 Categories=AudioVideo;Video;Player;Network;
 Keywords=youtube;video;mpv;
-StartupWMClass=unbloatedtube
+StartupWMClass=gputube

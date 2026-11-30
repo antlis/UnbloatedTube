@@ -44,7 +44,7 @@ Decided already, with the measurements behind each: keep deno as yt-dlp's JavaSc
 
 Everything else below is unranked: ideas and open details, none of them urgent.
 
-- **Open YouTube links in the app** (instead of the browser). `unbloatedtube <url>` works
+- **Open YouTube links in the app** (instead of the browser). `gputube <url>` works
   now (see [Command line](integrations.md#command-line)); what's left is links from other programs:
   - A `.desktop` file can only claim a whole URL scheme, not one domain, so a small
     router is set as the default browser: `youtube.com` / `youtu.be` go to the app, everything
@@ -125,8 +125,8 @@ Everything else below is unranked: ideas and open details, none of them urgent.
   accumulate. The package pins its own nixpkgs for yt-dlp, deno and mpv
   (`nix/unstable.nix` and the flake's input, which must be bumped together), which is fine for a
   profile but not what a nixpkgs package would do.
-- **AUR package** (Arch). Published as `unbloatedtube-bin`
-  (https://aur.archlinux.org/packages/unbloatedtube-bin): `packaging/aur/PKGBUILD` is the
+- **AUR package** (Arch). Published as `gputube-bin`
+  (https://aur.archlinux.org/packages/gputube-bin): `packaging/aur/PKGBUILD` is the
   template. It downloads the release archive, pins its sha256, depends on `mpv`, `yt-dlp`,
   `deno`, xkbcommon, xcb, Wayland, libglvnd (EGL) and a Vulkan loader and driver, and installs the binary,
   desktop entry, icon, README and LICENSE. Tested with `makepkg --nodeps` on NixOS; not tested
@@ -142,33 +142,30 @@ Everything else below is unranked: ideas and open details, none of them urgent.
   - By hand: `packaging/aur/publish.sh 0.8.2` with any key the AUR knows (`GIT_SSH_COMMAND` picks
     one); `--dry-run` stops before the push.
   - It doesn't bump `pkgrel`: a packaging-only fix to the PKGBUILD needs a manual push.
-  - The rename (0.34.0): the AUR can't rename a package, so `unbloatedtube-bin` is new (the
+  - The 0.34.0 rename: the AUR can't rename a package, so `unbloatedtube-bin` was new (the
     first push of 0.34.0 created it) and `unbloated-youtube-bin` became a transitional package
     that only depends on it (`packaging/aur/transitional/PKGBUILD`, pushed once with
-    `packaging/aur/transitional.sh`). The new package provides `unbloated-youtube` and installs
+    `packaging/aur/transitional.sh`). The new package provided `unbloated-youtube` and installed
     `/usr/bin/unbloated-youtube` and `/usr/bin/ubt` as links. Later, a merge request on the old
     package's AUR page (old → new) moves its votes and comments and retires it.
   A source or `-git` package (compiles all ~730 crates) comes second.
-- **crates.io.** `cargo install unbloatedtube`. All dependencies are already on crates.io
+- **crates.io.** `cargo install gputube`. All dependencies are already on crates.io
   (no git or path dependencies), and `Cargo.toml` now has `description`, `license` and
   `repository`, so it is ready to publish (`cargo publish --dry-run` not tried yet). It
   needs the same system libraries and runtime tools (`mpv`, `yt-dlp`, `deno`) as a source build,
   so the README must say so.
-- **Rename the product to GPUTube (idea, not decided).** `UnbloatedTube` says what it avoids, not
-  what it is. `GPUTube` is short and product-like; `GPUI Tube` names the framework but would be
-  wrong if a web/GPUUI port ever lands. Tagline: *A native YouTube experience, without the bloat.*
-  Shortlist also has `TubeGP` and `GPiTube`; a growing Rust/GPUI client called *Stream Tube* makes
-  a distinctive name more useful. Pick one release boundary and do the whole move at once:
-  `antlis/UnbloatedTube` → `antlis/gputube` (GitHub redirects old links), product and binary name
-  (`UnbloatedTube.exe` → `GPUTube.exe`, `unbloatedtube` → `gputube`), Cargo package, desktop file,
-  icon, docs, release asset names, Nix flake input/pin and the CI publish scripts.
-  - **Arch package must be renamed too.** AUR packages can't be renamed in place: create
-    `gputube-bin`, then turn `unbloatedtube-bin` into a transitional package that depends on it,
-    as was done for `unbloated-youtube-bin` → `unbloatedtube-bin` in 0.34.0. Update
-    `packaging/aur/PKGBUILD` (`pkgname`, `_name`, `url`, `source`, `provides`/`conflicts`),
-    `publish.sh` (AUR URL and asset name), `packaging/aur/transitional/`, `transitional.sh`, the
-    workflow's AUR job and the install docs. Keep `/usr/bin/ubt` as a link, then ask the AUR to
-    merge the old package into the new one so votes and comments move.
+- **Renamed the product to GPUTube (Unreleased).** Done: the repository is `antlis/gputube`
+  (GitHub redirects old links), the product and binary are `GPUTube` / `gputube`, and the Cargo
+  package, desktop file, icon, docs, release asset names, Nix flake input/pin and CI publish
+  scripts use the new name. Tagline: *A native YouTube experience, without the bloat.*
+  `ubt`, `unbloatedtube` and `unbloated-youtube` remain as command links and Nix flake outputs;
+  user folders move on first start.
+  - **Arch package renamed too.** `gputube-bin` is the new AUR package; `unbloatedtube-bin` is
+    now a transitional package that depends on it
+    (`packaging/aur/transitional-unbloatedtube/PKGBUILD`, pushed by
+    `packaging/aur/transitional-gputube.sh`). The workflow's AUR job pushes it after the main
+    package. Keep the old command links, then ask the AUR to merge the old package into
+    `gputube-bin` so votes and comments move.
 - **More packaging** (the plain Linux archive, AppImage, Windows zip and installer come from the
   release build; the rest are ideas):
   - `.deb` and `.rpm` packages declaring `mpv`, `yt-dlp` and `deno` as dependencies, built in CI
@@ -195,7 +192,7 @@ Everything else below is unranked: ideas and open details, none of them urgent.
   private folder beside the app before `PATH` on Windows; on Linux AppRun puts the AppImage's
   fallbacks on `PATH` and Nix/AUR declare the tools as dependencies.
   - Windows: the installer and zip carry mpv, ffmpeg, yt-dlp and deno in `runtime\`. yt-dlp is
-    copied to `%APPDATA%\unbloatedtube\bin\` on first run and updates itself there, so a release
+    copied to `%APPDATA%\gputube\bin\` on first run and updates itself there, so a release
     never needs writing into Program Files. Licenses and source links are in `licenses\NOTICE.md`.
   - AppImage: bundles libmpv (with its ffmpeg libraries), yt-dlp and deno; `ytdlp_update.rs` keeps
     its yt-dlp copy current unless the user has their own on `PATH`. A full mpv executable is not

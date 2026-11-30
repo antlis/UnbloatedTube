@@ -10,7 +10,7 @@ mod widgets;
 
 pub(crate) use widgets::*;
 
-impl Render for Unbloated {
+impl Render for GpuTube {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if let (true, Some(video)) = (self.fullscreen, self.current.clone()) {
             // Only the video; f / Esc (here, or in mpv with its hotkeys on) and a double click leave fullscreen.
@@ -467,7 +467,7 @@ impl Render for Unbloated {
     }
 }
 
-impl Unbloated {
+impl GpuTube {
     /// The video area: thumbnail underneath, mpv's embedded window placed on top of it.
     pub(crate) fn screen(&mut self, video: &Video, full: bool, cx: &mut Context<Self>) -> gpui::Div {
         let mut screen = div().relative().bg(gpui::black()).overflow_hidden();
