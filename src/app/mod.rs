@@ -93,6 +93,11 @@ pub(crate) struct GpuTube {
     pub(crate) query: String,
     pub(crate) search_filter: yt::SearchFilter,
     pub(crate) search: Load<Video>,
+    /// YouTube's suggestions for the search field, and the one Up/Down selected.
+    pub(crate) suggestions: Vec<String>,
+    pub(crate) suggest_pick: Option<usize>,
+    /// Bumped when the query changes, so a slow suggestion response for an old query is dropped.
+    pub(crate) suggest_generation: u64,
     pub(crate) search_focus: FocusHandle,
     pub(crate) save_filter: String,
     /// Ids of the playlists the open Save list may offer (YouTube's own list of ones you can add to):
@@ -423,6 +428,9 @@ impl GpuTube {
             query: String::new(),
             search_filter: yt::SearchFilter::default(),
             search: Load::Idle,
+            suggestions: Vec::new(),
+            suggest_pick: None,
+            suggest_generation: 0,
             search_focus: cx.focus_handle(),
             save_filter: String::new(),
             save_editable: None,

@@ -139,12 +139,45 @@ impl Render for GpuTube {
                                     .tooltip(tip_left("Clear"))
                                     .on_click_hinted(&self.hint_reg(), cx, |this, _, window, cx| {
                                         this.query.clear();
+                                        this.clear_suggestions();
                                         window.focus(&this.search_focus);
                                         cx.notify();
                                     }),
                             )
                         }),
                 )
+                .when(focused && !self.suggestions.is_empty(), |d| {
+                    d.child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .min_w_0()
+                            .px_2()
+                            .pb_1()
+                            .children(self.suggestions.iter().enumerate().map(|(i, text)| {
+                                let text = text.clone();
+                                let selected = self.suggest_pick == Some(i);
+                                div()
+                                    .id(("search-suggestion", i))
+                                    .px_2()
+                                    .py(px(3.))
+                                    .rounded_sm()
+                                    .text_sm()
+                                    .text_color(themed(TEXT))
+                                    .truncate()
+                                    .when(selected, |d| d.bg(themed(HOVER)))
+                                    .hover(|d| d.bg(themed(HOVER)))
+                                    .cursor_pointer()
+                                    .child(text.clone())
+                                    .on_click_hinted(&self.hint_reg(), cx, move |this, _, window, cx| {
+                                        this.query = text.clone();
+                                        this.run_search(cx);
+                                        window.blur();
+                                        cx.notify();
+                                    })
+                            })),
+                    )
+                })
                 .child(
                     div()
                         .flex()

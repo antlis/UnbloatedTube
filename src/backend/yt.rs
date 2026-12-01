@@ -1085,6 +1085,31 @@ pub fn video(_cfg: &Config, id: &str) -> Result<Video, String> {
     found.ok_or_else(|| "video not found".to_string())
 }
 
+/// YouTube's search suggestions for `query` (the words its search box offers as you type).
+pub fn suggestions(query: &str) -> Result<Vec<String>, String> {
+    let v: serde_json::Value = crate::backend::http::agent()
+        .get("https://suggestqueries.google.com/complete/search")
+        .query("client", "firefox")
+        .query("ds", "yt")
+        .query("q", query)
+        .timeout(std::time::Duration::from_secs(8))
+        .call()
+        .map_err(|e| e.to_string())?
+        .into_json()
+        .map_err(|e| e.to_string())?;
+    Ok(parse_suggestions(&v))
+}
+
+fn parse_suggestions(v: &serde_json::Value) -> Vec<String> {
+    v.get(1)
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|s| s.as_str().or_else(|| s.get(0).and_then(serde_json::Value::as_str)))
+        .map(str::to_string)
+        .collect()
+}
+
 pub fn search(cfg: &Config, query: &str, filter: SearchFilter, on: &mut dyn FnMut(Video)) -> Result<(), String> {
     let params = filter.params();
     // Signed in, results follow the account (as on the site); without a login they are anonymous.
@@ -1253,6 +1278,12 @@ mod tests {
         assert_eq!(filter.params(), "CAESBggDEAEYAw==");
         assert_eq!(SearchFilter { kind: Content::Shorts, ..Default::default() }.params(), "EgIQCQ==");
         assert_eq!(SearchFilter { kind: Content::Any, ..Default::default() }.params(), "");
+    }
+
+    #[test]
+    fn parses_search_suggestions() {
+        let v = serde_json::json!(["gpui", ["gpui", "gpui rust"], [], {}]);
+        assert_eq!(parse_suggestions(&v), vec!["gpui".to_string(), "gpui rust".to_string()]);
     }
 
     #[test]

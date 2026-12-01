@@ -167,6 +167,7 @@ impl GpuTube {
     }
 
     pub(crate) fn run_search(&mut self, cx: &mut Context<Self>) {
+        self.clear_suggestions();
         let query = self.query.trim().to_string();
         if query.is_empty() {
             return;
@@ -183,27 +184,103 @@ impl GpuTube {
     }
 
     pub(crate) fn search_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.suggestions.is_empty() {
+            let n = self.suggestions.len();
+            match ev.keystroke.key.as_str() {
+                "down" => {
+                    self.suggest_pick = Some(match self.suggest_pick {
+                        Some(i) if i + 1 < n => i + 1,
+                        _ => 0,
+                    });
+                    cx.stop_propagation();
+                    cx.notify();
+                    return;
+                }
+                "up" => {
+                    self.suggest_pick = Some(match self.suggest_pick {
+                        Some(i) if i > 0 => i - 1,
+                        _ => n - 1,
+                    });
+                    cx.stop_propagation();
+                    cx.notify();
+                    return;
+                }
+                _ => {}
+            }
+        }
         match edit_text(&mut self.caret, "search", &mut self.query, ev, cx) {
-            Edit::Submit => match yt::parse_link(&self.query) {
-                // A pasted YouTube link plays instead of being searched for.
-                Some(link) => {
-                    self.query.clear();
-                    self.close_search(window, cx);
-                    self.open_link(link, cx);
+            Edit::Submit => {
+                if let Some(query) = self.suggest_pick.and_then(|i| self.suggestions.get(i).cloned()) {
+                    self.query = query;
                 }
-                None => {
-                    self.run_search(cx);
-                    window.blur();
+                match yt::parse_link(&self.query) {
+                    // A pasted YouTube link plays instead of being searched for.
+                    Some(link) => {
+                        self.query.clear();
+                        self.close_search(window, cx);
+                        self.open_link(link, cx);
+                    }
+                    None => {
+                        self.run_search(cx);
+                        window.blur();
+                    }
                 }
-            },
+            }
+            Edit::Cancel if !self.suggestions.is_empty() => self.clear_suggestions(),
             Edit::Cancel => self.close_search(window, cx),
-            Edit::Changed => {}
+            Edit::Changed => self.request_suggestions(cx),
             Edit::Moved => {}
             // Arrows etc. inside the field mustn't reach the shortcuts.
             Edit::Ignored => cx.stop_propagation(),
         }
         cx.stop_propagation();
         cx.notify();
+    }
+
+    /// Fetch YouTube's suggestions after a short pause, dropping responses for an older query.
+    pub(crate) fn request_suggestions(&mut self, cx: &mut Context<Self>) {
+        let query = self.query.trim().to_string();
+        self.suggest_generation = self.suggest_generation.wrapping_add(1);
+        let generation = self.suggest_generation;
+        self.suggest_pick = None;
+        if query.is_empty() || yt::parse_link(&query).is_some() {
+            self.suggestions.clear();
+            cx.notify();
+            return;
+        }
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(Duration::from_millis(160)).await;
+            let live = this
+                .update(cx, |this, _| this.suggest_generation == generation && this.query.trim() == query.as_str())
+                .unwrap_or(false);
+            if !live {
+                return;
+            }
+            let q = query.clone();
+            let res = blocking::unblock(move || yt::suggestions(&q)).await;
+            this.update(cx, |this, cx| {
+                if this.suggest_generation != generation || this.query.trim() != query {
+                    return;
+                }
+                match res {
+                    Ok(mut list) => {
+                        list.truncate(8);
+                        this.suggestions = list;
+                    }
+                    Err(_) => this.suggestions.clear(),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    pub(crate) fn clear_suggestions(&mut self) {
+        self.suggestions.clear();
+        self.suggest_pick = None;
+        self.suggest_generation = self.suggest_generation.wrapping_add(1);
     }
 
     /// Open a YouTube link: a video plays, a channel or playlist opens in the left column.
@@ -262,6 +339,7 @@ impl GpuTube {
 
     /// Leave search mode, back to the tab it was opened from.
     pub(crate) fn close_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.clear_suggestions();
         self.searching = false;
         self.tab = self.prev_tab;
         window.blur();
