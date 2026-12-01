@@ -4,6 +4,12 @@ All notable changes to GPUTube. Newest first.
 Versions follow [Semantic Versioning](https://semver.org): while below 1.0, a minor bump (0.2.0)
 may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
 
+## 0.52.2 - 2026-12-01
+
+### Fixed
+- Clicking a search suggestion now runs the search even if the click would otherwise close the
+  dropdown first.
+
 ## 0.52.1 - 2026-12-01
 
 ### Fixed

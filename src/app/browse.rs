@@ -183,6 +183,17 @@ impl GpuTube {
         self.fetch(cx, "search", |s| &mut s.search, None, move |cfg, on| yt::search(cfg, &query, filter, on));
     }
 
+    /// Search a suggestion. Guarded so a mouse-down and the following click don't both run it.
+    pub(crate) fn select_suggestion(&mut self, text: String, window: &mut Window, cx: &mut Context<Self>) {
+        if self.suggestions.is_empty() {
+            return;
+        }
+        self.query = text;
+        self.run_search(cx);
+        window.blur();
+        cx.notify();
+    }
+
     pub(crate) fn search_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         if !self.suggestions.is_empty() {
             let n = self.suggestions.len();

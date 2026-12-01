@@ -156,6 +156,7 @@ impl Render for GpuTube {
                             .pb_1()
                             .children(self.suggestions.iter().enumerate().map(|(i, text)| {
                                 let text = text.clone();
+                                let mouse_text = text.clone();
                                 let selected = self.suggest_pick == Some(i);
                                 div()
                                     .id(("search-suggestion", i))
@@ -171,11 +172,12 @@ impl Render for GpuTube {
                                     .hover(|d| d.bg(themed(HOVER)))
                                     .cursor_pointer()
                                     .child(div().flex_1().min_w_0().truncate().child(text.clone()))
+                                    // Search on press, before a focus change can remove the list.
+                                    .on_mouse_down(MouseButton::Left, cx.listener(move |this, _, window, cx| {
+                                        this.select_suggestion(mouse_text.clone(), window, cx)
+                                    }))
                                     .on_click_hinted(&self.hint_reg(), cx, move |this, _, window, cx| {
-                                        this.query = text.clone();
-                                        this.run_search(cx);
-                                        window.blur();
-                                        cx.notify();
+                                        this.select_suggestion(text.clone(), window, cx)
                                     })
                             })),
                     )
