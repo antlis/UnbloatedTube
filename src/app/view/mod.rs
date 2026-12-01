@@ -151,7 +151,7 @@ impl Render for GpuTube {
                         div()
                             .flex()
                             .flex_col()
-                            .min_w_0()
+                            .w_full()
                             .px_2()
                             .pb_1()
                             .children(self.suggestions.iter().enumerate().map(|(i, text)| {
@@ -159,16 +159,18 @@ impl Render for GpuTube {
                                 let selected = self.suggest_pick == Some(i);
                                 div()
                                     .id(("search-suggestion", i))
+                                    .w_full()
                                     .px_2()
                                     .py(px(3.))
                                     .rounded_sm()
+                                    .flex()
+                                    .items_center()
                                     .text_sm()
                                     .text_color(themed(TEXT))
-                                    .truncate()
                                     .when(selected, |d| d.bg(themed(HOVER)))
                                     .hover(|d| d.bg(themed(HOVER)))
                                     .cursor_pointer()
-                                    .child(text.clone())
+                                    .child(div().flex_1().min_w_0().truncate().child(text.clone()))
                                     .on_click_hinted(&self.hint_reg(), cx, move |this, _, window, cx| {
                                         this.query = text.clone();
                                         this.run_search(cx);
