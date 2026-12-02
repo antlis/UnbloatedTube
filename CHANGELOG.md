@@ -4,6 +4,13 @@ All notable changes to GPUTube. Newest first.
 Versions follow [Semantic Versioning](https://semver.org): while below 1.0, a minor bump (0.2.0)
 may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
 
+## 0.52.4 - 2026-12-02
+
+### Fixed
+- The Subscriptions list shows every subscription again. YouTube's "A-Z" channel order now answers
+  with a random slice of the list and pages no further, so the app asks for its other order
+  ("Most relevant"), which returns the whole list in one answer.
+
 ## 0.52.3 - 2026-12-02
 
 ### Fixed

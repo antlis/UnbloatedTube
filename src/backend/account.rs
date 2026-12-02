@@ -534,7 +534,15 @@ impl Account {
     /// The channels the account is subscribed to (YouTube's own list of them), page by page.
     pub fn subscribed_channels(&self, on: &mut dyn FnMut(Group)) -> Result<usize, String> {
         let first = self.post("browse", json!({ "browseId": "FEchannels" }))?;
-        self.paged("browse", first, 5000, collect_channels, |g| &g.id, on)
+        // The page itself is a random slice of the list, cut short (YouTube's "A-Z" order).
+        // The sort chip's other order asks for the list afresh and answers with all of it.
+        match sort_token(&first) {
+            Some(token) => {
+                let all = self.post("browse", json!({ "continuation": token }))?;
+                self.paged("browse", all, 5000, collect_channels, |g| &g.id, on)
+            }
+            None => self.paged("browse", first, 5000, collect_channels, |g| &g.id, on),
+        }
     }
 
     /// Follow a list's continuation pages. Stops at `limit`, at the end, or at a page that adds
@@ -959,11 +967,12 @@ fn collect_comments(page: &Value) -> Vec<(String, Comment)> {
     out
 }
 
-/// The channels listed on a page (`channelRenderer`s, as on the subscriptions page).
+/// The channels listed on a page (`channelRenderer`s, as on the subscriptions page, and the
+/// `gridChannelRenderer`s of its other layouts).
 fn collect_channels(page: &Value) -> Vec<Group> {
     let mut out = Vec::new();
     walk(page, &mut |key, c| {
-        if key != "channelRenderer" {
+        if key != "channelRenderer" && key != "gridChannelRenderer" {
             return;
         }
         let Some(id) = c["channelId"].as_str().filter(|id| id.starts_with("UC")) else { return };
@@ -1016,6 +1025,33 @@ fn continuation_token(page: &Value) -> Option<String> {
         }
     });
     token
+}
+
+/// The subscription page's sort chip: the token of the first order other than the one shown.
+/// The shown order ("A-Z") is answered with a cut-short slice of the list; another order asks
+/// YouTube for the list afresh and returns every channel in one answer.
+fn sort_token(page: &Value) -> Option<String> {
+    let mut options: Vec<(bool, Option<String>)> = Vec::new();
+    walk(page, &mut |key, bar| {
+        if key != "chipBarViewModel" {
+            return;
+        }
+        walk(bar, &mut |key, v| {
+            if key != "listItemViewModel" {
+                return;
+            }
+            let token = v["rendererContext"]["commandContext"]["onTap"]["innertubeCommand"]["commandExecutorCommand"]["commands"]
+                .as_array()
+                .and_then(|commands| commands.iter().find_map(|c| c["continuationCommand"]["token"].as_str()))
+                .map(String::from);
+            options.push((v["isSelected"].as_bool().unwrap_or(false), token));
+        });
+    });
+    options
+        .iter()
+        .find(|(selected, token)| !selected && token.is_some())
+        .or_else(|| options.first())
+        .and_then(|(_, token)| token.clone())
 }
 
 fn export_browser_cookies(browser: &str) -> Result<(String, String), String> {
@@ -1103,5 +1139,52 @@ mod tests {
             "header": { "chips": [{ "chipViewModel": { "continuationCommand": { "token": "chip" } } }] }
         });
         assert_eq!(continuation_token(&page).as_deref(), Some("more"));
+    }
+
+    #[test]
+    fn the_sort_chip_offers_an_order_with_every_channel() {
+        let option = |token: &str, selected: bool| {
+            json!({
+                "listItemViewModel": {
+                    "isSelected": selected,
+                    "rendererContext": { "commandContext": { "onTap": { "innertubeCommand": { "commandExecutorCommand": { "commands": [
+                        { "entityUpdateCommand": {} },
+                        { "continuationCommand": { "token": token } }
+                    ] } } } } }
+                }
+            })
+        };
+        let page = |first_selected: bool| {
+            json!({ "header": { "chipBarViewModel": { "chips": [{ "chipViewModel": { "tapCommand": { "innertubeCommand": { "showSheetCommand": { "panelLoadingStrategy": { "inlineContent": { "sheetViewModel": { "content": { "listViewModel": {
+                "listItems": [option("relevant", first_selected), option("new", false), option("az", !first_selected)]
+            } } } } } } } } } }] } } })
+        };
+        // The shown order (A-Z) is the sampled one: take another.
+        assert_eq!(sort_token(&page(false)).as_deref(), Some("relevant"));
+        // Whatever is shown, an order that isn't: "most relevant" then "new activity".
+        assert_eq!(sort_token(&page(true)).as_deref(), Some("new"));
+        assert_eq!(sort_token(&json!({})), None);
+    }
+
+    #[test]
+    fn channels_come_from_channel_and_grid_renderers() {
+        let renderer = |title: &str, id: &str| {
+            json!({
+                "channelId": id,
+                "title": { "simpleText": title },
+                "thumbnail": { "thumbnails": [{ "url": "//example/thumb" }] },
+                "videoCountText": { "simpleText": "1.2K subscribers" }
+            })
+        };
+        let page = json!({
+            "gridRenderer": { "items": [{ "gridChannelRenderer": renderer("Grid", "UCGRID00000000000000000") }] },
+            "shelfRenderer": { "content": { "horizontalListRenderer": { "items": [{ "channelRenderer": renderer("List", "UCLIST00000000000000000") }] } } }
+        });
+        let channels = collect_channels(&page);
+        assert_eq!(channels.len(), 2);
+        assert_eq!(channels[0].title, "Grid");
+        assert_eq!(channels[0].thumb.as_deref(), Some("https://example/thumb"));
+        assert_eq!(channels[0].subscribers, Some(1200));
+        assert_eq!(channels[1].id, "UCLIST00000000000000000");
     }
 }
