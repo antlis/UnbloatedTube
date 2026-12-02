@@ -56,6 +56,13 @@ impl GpuTube {
 
     /// Settings → Network → Test connection: one request to YouTube the way the app sends them.
     pub(crate) fn test_connection(&mut self, cx: &mut Context<Self>) {
+        // Use what's in the field even if it was never left with Enter/Esc: the route only
+        // switches then, so testing right after pasting reported the previous proxy instead.
+        if let Err(e) = apply_network(&self.settings) {
+            self.net_test = Some(format!("Doesn't work: {e}"));
+            cx.notify();
+            return;
+        }
         self.net_test = Some("Testing…".into());
         let through_proxy = proxy::url().is_some();
         let task = blocking::unblock(move || {

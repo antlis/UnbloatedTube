@@ -4,6 +4,12 @@ All notable changes to GPUTube. Newest first.
 Versions follow [Semantic Versioning](https://semver.org): while below 1.0, a minor bump (0.2.0)
 may add features or change behaviour, a patch bump (0.1.1) only fixes bugs.
 
+## 0.52.3 - 2026-12-02
+
+### Fixed
+- "Test connection" uses the proxy address as typed even if the field was never left with
+  Enter/Esc, instead of reporting the previous proxy as unreachable.
+
 ## 0.52.2 - 2026-12-01
 
 ### Fixed
